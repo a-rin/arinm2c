@@ -9,6 +9,27 @@ size_t pos;
 
 int curline = 1;
 
+int idline, idcol;
+
+void at_name(void)
+{
+    errline = idline;
+    errcol = idcol;
+}
+
+/* an error from here on is at pos */
+static void mark(void)
+{
+    size_t start = pos, k;
+    while (start > 0 && src[start - 1] != '\n')
+        start--;
+    for (k = start; src[k] == ' ' || src[k] == '\t'; k++)
+        ;
+    errline = curline;
+    errcol = (int)(pos - start) + 1;
+    tok.indent = (int)(k - start) + 1;
+}
+
 static const char *kws[] = {
     "AND", "ARRAY", "BEGIN", "BY", "CASE", "CONST", "DEFINITION", "DIV", "DO",
     "ELSE", "ELSIF", "END", "EXIT", "EXPORT", "FOR", "FROM", "IF",
@@ -68,7 +89,7 @@ void next(void)
             pos++;
         } else if (c == '(' && src[pos + 1] == '*') {
             int depth = 1;
-            errline = curline;
+            mark();
             pos += 2;
             while (depth > 0) {
                 if (!src[pos])
@@ -88,7 +109,9 @@ void next(void)
         } else
             break;
     }
-    tok.line = errline = curline;
+    mark();
+    tok.line = curline;
+    tok.col = errcol;
     tok.s = "";
     tok.v = 0;
     st = pos;
@@ -195,6 +218,8 @@ char *ident(void)
         die("identifier expected, found '%s'",
             tok.k == T_EOF ? "end of file" : tok.s);
     s = tok.s;
+    idline = tok.line;
+    idcol = tok.col;
     next();
     return s;
 }

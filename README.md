@@ -58,6 +58,22 @@ A module can be written in C by hand. Either declare it `[NOIMPLEMENTATION]` (se
 an initialization, do not declare it and define `void X_init(void)` in the C
 (`tests/lib/CInit.c`). Every importer calls it, so it must do its work only once.
 
+## Compile errors
+
+The first error stops the translation:
+
+    noend.mod:9:5: error: 'END' expected, found 'noend'
+    END noend.
+        ^
+    note: the END at line 8 closes the IF of line 5, which is indented differently
+
+The line and the column (in bytes) are followed by the line of the source. For a
+definition module the lines `imported from FILE:LINE` follow. A wrong name is
+marked at the name; other errors are often found after the expression has been
+read, and the `^` is then at the next word. A missing `END` is found late: the
+`note` names the first `END` that is not below its keyword (it is a hint from
+the indentation).
+
 ## Debugging
 
 The C that arinm2c writes has `#line` directives, so a debugger (and the
@@ -208,14 +224,8 @@ not part of Modula-2; they are there so that a test needs no library.
 Modula-2 features that are not listed above, and these (all are plans, with no
 date):
 
-* **Better messages of the compile errors**:
-  * more than one error (the compilation stops at the first one);
-  * the column, and the text of the line;
-  * the place of a syntax error that is found late (without the `END` of an `IF`,
-    the message points to the end of the module);
-  * which module imported the definition module that has the error;
-  * a constant index outside of the bounds of an array stops the compilation (now
-    the program stops when it runs).
+* **More than one compile error**: the translation stops at the first one. It is
+  not planned (the translator writes the C while it reads).
 * **Fixed limits of the translator** that should be lists: the variables of one
   declaration (32), the fields of one declaration (16), the parameters of a
   procedure (16), the exported names of a local module (32), the local modules

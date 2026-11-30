@@ -3,6 +3,21 @@
 
 static int loopid, curloop[32], nloop;
 
+/* the END (or UNTIL) of the statement that began with the keyword op */
+static void end_of(const Tok *op, const char *what)
+{
+    if (!is(what))
+        die("'%s' of the %s at line %d expected, found '%s'", what, op->s,
+            op->line, tok.k == T_EOF ? "end of file" : tok.s);
+    /* a missing END shows up later: an inner statement takes the END of an
+       outer one. The first END that is not below its keyword is the hint */
+    if (!die_note && tok.line != op->line && tok.col == tok.indent &&
+        tok.col != op->indent)
+        die_note = fmt("the %s at line %d closes the %s of line %d, which is "
+                       "indented differently", what, tok.line, op->s, op->line);
+    next();
+}
+
 static void cond_block(void)
 {
     ind++;
@@ -51,7 +66,7 @@ static void write_args(int newline)
         emit("putchar('\\n');");
 }
 
-static void for_stmt(void)
+static void for_stmt(const Tok *op)
 {
     char *n = ident();
     Sym *s = resolve(find(n));
@@ -60,7 +75,7 @@ static void for_stmt(void)
     int id = ++loopid, line = srcline;
     char *ct, *var, *lim;
     if (!s || s->k != S_VAR)
-        die("'%s' is not a variable", n);
+        at_name(), die("'%s' is not a variable", n);
     v = designator(s);
     if (v.t->k != K_INT && v.t->k != K_ENUM && v.t->k != K_CHAR)
         die("the FOR variable must be an ordinal variable");
@@ -115,10 +130,10 @@ static void for_stmt(void)
     emit("}");
     ind--;
     emit("}");
-    expect("END");
+    end_of(op, "END");
 }
 
-static void case_stmt(void)
+static void case_stmt(const Tok *op)
 {
     Expr sel = expr();
     int id = ++loopid, had_else = 0, line = errline;
@@ -178,10 +193,10 @@ static void case_stmt(void)
     emit("}");
     ind--;
     emit("}");
-    expect("END");
+    end_of(op, "END");
 }
 
-static void with_stmt(void)
+static void with_stmt(const Tok *op)
 {
     char *n = ident();
     Expr w, d;
@@ -192,7 +207,7 @@ static void with_stmt(void)
     else {
         sy = resolve(find(n));
         if (!sy || sy->k != S_VAR)
-            die("'%s' is not a variable", n);
+            at_name(), die("'%s' is not a variable", n);
         d = designator(sy);
     }
     if (d.t->k != K_REC || !d.lvalue)
@@ -210,11 +225,12 @@ static void with_stmt(void)
     nwith--;
     ind--;
     emit("}");
-    expect("END");
+    end_of(op, "END");
 }
 
 static void stmt(void)
 {
+    Tok op = tok;
     srcline = tok.line;
     if (accept("IF")) {
         Expr c = boolexpr();
@@ -235,7 +251,7 @@ static void stmt(void)
             srcline = tok.line;
         }
         emit("}");
-        expect("END");
+        end_of(&op, "END");
     } else if (accept("WHILE")) {
         Expr c = boolexpr();
         expect("DO");
@@ -243,13 +259,13 @@ static void stmt(void)
         cond_block();
         srcline = tok.line;
         emit("}");
-        expect("END");
+        end_of(&op, "END");
     } else if (accept("REPEAT")) {
         Expr c;
         emit("do {");
         cond_block();
         srcline = tok.line;
-        expect("UNTIL");
+        end_of(&op, "UNTIL");
         c = boolexpr();
         emit("} while (!%s);", c.c);
     } else if (accept("LOOP")) {
@@ -263,17 +279,17 @@ static void stmt(void)
         emit("}");
         emit("L_exit%d:;", id);
         nloop--;
-        expect("END");
+        end_of(&op, "END");
     } else if (accept("EXIT")) {
         if (!nloop)
             die("EXIT outside of a LOOP");
         emit("goto L_exit%d;", curloop[nloop - 1]);
     } else if (accept("FOR")) {
-        for_stmt();
+        for_stmt(&op);
     } else if (accept("CASE")) {
-        case_stmt();
+        case_stmt(&op);
     } else if (accept("WITH")) {
-        with_stmt();
+        with_stmt(&op);
     } else if (accept("RETURN")) {
         if (curproc && curproc->ret) {
             Expr e = expr();
@@ -382,7 +398,7 @@ static void stmt(void)
         } else if (!strcmp(n, "HALT")) {
             emit("m2_fail(%s, %d, \"HALT\");", cstr(srcname), errline);
         } else {
-            die("'%s' is not declared", n);
+            at_name(), die("'%s' is not declared", n);
         }
     }
     /* otherwise: the empty statement */

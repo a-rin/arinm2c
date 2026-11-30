@@ -37,7 +37,7 @@ static void scan_imports(const char *path, char ***list, int *n)
 {
     const char *osrc = src, *osrcname = srcname;
     size_t opos = pos;
-    int ocur = curline, oerr = errline;
+    int ocur = curline, oerr = errline, ocol = errcol;
     Tok otok = tok;
     char *text = readfile(path);
     if (!text) {
@@ -78,6 +78,7 @@ static void scan_imports(const char *path, char ***list, int *n)
     pos = opos;
     curline = ocur;
     errline = oerr;
+    errcol = ocol;
     tok = otok;
 }
 

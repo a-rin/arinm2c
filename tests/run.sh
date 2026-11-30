@@ -202,6 +202,14 @@ printf 'MODULE mmain;\nFROM Q20 IMPORT T;\nVAR x: T;\nBEGIN\n  x := 1\nEND mmain
 if ./arinm2c -L "$many/pfx" $largs -M "$many/mmain.mod" -o "$many/Makefile" 2>"$many/err" && grep -q -- "-llib20" "$many/Makefile"; then
   echo "ok   lib/20 libraries"
 else echo "FAIL lib/20 libraries: $(cat "$many/err")"; fail=$((fail+1)); fi
+# the whole error message: tests/msg/NAME.mod and NAME.msg
+for m in tests/msg/*.mod; do
+  b=$(basename "$m" .mod); n=$((n+1))
+  if (cd tests/msg && ../../arinm2c "$b.mod" -o "$tmp/msg_$b.c") 2>"$tmp/msg_$b.msg"; then
+    echo "FAIL msg/$b: translation should have failed"; fail=$((fail+1))
+  elif cmp -s "$tmp/msg_$b.msg" "tests/msg/$b.msg"; then echo "ok   msg/$b"
+  else echo "FAIL msg/$b:"; diff "tests/msg/$b.msg" "$tmp/msg_$b.msg"; fail=$((fail+1)); fi
+done
 # a module that is not declared [NOIMPLEMENTATION] needs a .mod or a .c
 n=$((n+1)); ni="$tmp/noimp"; mkdir "$ni"
 printf 'DEFINITION MODULE Gone;\nTYPE T = INTEGER;\nEND Gone.\n' >"$ni/Gone.def"

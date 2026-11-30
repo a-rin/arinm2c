@@ -1,0 +1,5 @@
+MODULE noeof;
+VAR i: INTEGER;
+BEGIN
+  LOOP
+    INC(i)

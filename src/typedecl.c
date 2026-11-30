@@ -25,7 +25,7 @@ static void variant_part(Type *t, Field ***tail)
     } else {
         Sym *sy = find(n);
         if (!sy || sy->k != S_TYPE)
-            die("'%s' is not a type", n);
+            at_name(), die("'%s' is not a type", n);
         tt = sy->t;
     }
     if (tag) {
@@ -280,7 +280,7 @@ Type *type_(const char *hint)
         char *n = ident();
         Sym *s = resolve(find(n));
         if (!s || s->k != S_TYPE)
-            die("'%s' is not a type", n);
+            at_name(), die("'%s' is not a type", n);
         return s->t;
     }
     if (accept("RECORD"))

@@ -364,6 +364,10 @@ Expr designator_tail(Expr e)
                     die("indexing of a type that is not an array");
                 if (!isint(i.t) && i.t->k != K_ENUM && i.t->k != K_CHAR)
                     die("an index must be an ordinal value");
+                if ((i.isconst || (i.t->k == K_CHAR && i.sraw)) &&
+                    (cval(&i) < e.t->lo || cval(&i) > e.t->hi))
+                    die("the index %lld is outside the range %lld..%lld",
+                        cval(&i), e.t->lo, e.t->hi);
                 e.c = fmt("%s.a[%s]", e.c,
                           idx_check(i.c, fmt("%lldLL", e.t->lo),
                                     fmt("%lldLL", e.t->hi)));
@@ -689,7 +693,7 @@ static Expr factor(void)
                       a.c);
             return e;
         }
-        die("'%s' is not declared", n);
+        at_name(), die("'%s' is not declared", n);
     }
     die("expression expected, found '%s'",
         tok.k == T_EOF ? "end of file" : tok.s);

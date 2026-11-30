@@ -9,16 +9,58 @@ int ind;
 
 int errline;
 
+int errcol;
+
+char *die_note;
+
+const char *imp_file[16];
+
+int imp_line[16];
+
+int nimport;
+
 int quiet;      /* > 0: nothing is written (a definition module is only read) */
+
+/* the line errline of the source and a ^ below the column errcol */
+static void show_line(void)
+{
+    const char *p = src;
+    int i, n;
+    for (i = 1; p && i < errline; i++) {
+        p = strchr(p, '\n');
+        if (p)
+            p++;
+    }
+    if (!p)
+        return;
+    n = (int)strcspn(p, "\r\n");
+    fprintf(stderr, "%.*s\n", n, p);
+    /* a tab stays a tab and the following bytes of a UTF-8 character take no
+       space. ponytail: a character of double width puts the ^ to the left */
+    for (i = 0; i < errcol - 1 && i < n; i++)
+        if (((unsigned char)p[i] & 0xC0) != 0x80)
+            fputc(p[i] == '\t' ? '\t' : ' ', stderr);
+    fputs("^\n", stderr);
+}
 
 void die(const char *f, ...)
 {
     va_list ap;
-    fprintf(stderr, "%s:%d: error: ", srcname, errline);
+    int i;
+    fprintf(stderr, "%s:%d:", srcname, errline);
+    if (errcol)
+        fprintf(stderr, "%d:", errcol);
+    fputs(" error: ", stderr);
     va_start(ap, f);
     vfprintf(stderr, f, ap);
     va_end(ap);
     fputc('\n', stderr);
+    if (errcol)
+        show_line();
+    for (i = nimport - 1; i >= 0; i--)
+        fprintf(stderr, "  imported from %s:%d\n", imp_file[i], imp_line[i]);
+    if (die_note)
+        fprintf(stderr, "note: %s\n", die_note);
     exit(1);
 }
 

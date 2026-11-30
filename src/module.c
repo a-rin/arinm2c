@@ -83,7 +83,7 @@ void def_md5(const char *text, char out[33])
 {
     const char *osrc = src;
     size_t opos = pos, n = 0, cap = 4096;
-    int ocur = curline, oerr = errline;
+    int ocur = curline, oerr = errline, ocol = errcol;
     Tok otok = tok;
     char *buf = malloc(cap);
     src = text;
@@ -103,6 +103,7 @@ void def_md5(const char *text, char out[33])
     pos = opos;
     curline = ocur;
     errline = oerr;
+    errcol = ocol;
     tok = otok;
 }
 
@@ -127,7 +128,7 @@ static void version_check(const char *name, const char *md5, int noimpl)
 static void save(Saved *v)
 {
     v->src = src; v->srcname = srcname; v->pos = pos; v->curline = curline;
-    v->errline = errline; v->inproc = inproc; v->tcount = tcount;
+    v->errline = errline; v->errcol = errcol; v->inproc = inproc; v->tcount = tcount;
     v->quiet = quiet; v->indef = indef; v->impl_mode = impl_mode;
     v->mainbody = mainbody; v->tok = tok; v->globals = globals;
     v->locals = locals; v->modname = modname; v->curproc = curproc;
@@ -137,7 +138,7 @@ static void save(Saved *v)
 static void restore(Saved *v)
 {
     src = v->src; srcname = v->srcname; pos = v->pos; curline = v->curline;
-    errline = v->errline; inproc = v->inproc; tcount = v->tcount;
+    errline = v->errline; errcol = v->errcol; inproc = v->inproc; tcount = v->tcount;
     quiet = v->quiet; indef = v->indef; impl_mode = v->impl_mode;
     mainbody = v->mainbody; tok = v->tok; globals = v->globals;
     locals = v->locals; modname = v->modname; curproc = v->curproc;
@@ -169,8 +170,11 @@ Module *load_module(const char *name)
         die("modules imported too deeply");
     loading[nloading++] = fmt("%s", name);
     text = readfile(path);
+    imp_file[nimport] = srcname;
+    imp_line[nimport] = idline;
     save(&sv);
     def_md5(text, md5);
+    nimport++;
     src = text;
     srcname = path;
     pos = 0;
@@ -197,6 +201,7 @@ Module *load_module(const char *name)
     m->next = mods;
     mods = m;
     nloading--;
+    nimport--;
     restore(&sv);
     return m;
 }

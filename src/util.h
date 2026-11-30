@@ -9,6 +9,12 @@ extern FILE *out;
 extern int ind;
 
 extern int errline;
+extern int errcol;              /* 0: no column, no source line */
+extern char *die_note;          /* a hint that die writes after the message */
+/* where the definition modules that are being read were imported */
+extern const char *imp_file[16];
+extern int imp_line[16];
+extern int nimport;
 
 extern int quiet;
 

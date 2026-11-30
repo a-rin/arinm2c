@@ -16,7 +16,7 @@ char *findfile(const char *name, const char *ext);
 typedef struct Saved {
     const char *src, *srcname;
     size_t pos;
-    int curline, errline, inproc, tcount, quiet, indef, impl_mode, mainbody;
+    int curline, errline, errcol, inproc, tcount, quiet, indef, impl_mode, mainbody;
     Tok tok;
     Sym *globals, *locals;
     char *modname;
