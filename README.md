@@ -51,6 +51,32 @@ written in C by hand; see `tests/lib/InOut.def` and `tests/lib/InOut.c`.
 Every module with a body has a function `X_init()` that runs its body once; the
 program calls the ones of the imported modules first.
 
+## Debugging
+
+The C that arinm2c writes has `#line` directives, so a debugger (and the
+messages of the C compiler) show the lines of the `.mod` file:
+
+    cc -g -fwrapv -o main Main.c Stack.c
+    lldb ./main            # b Stack.mod:6
+
+The names of the variables and procedures are those of the C (see "Names in C";
+a local variable `x` is `v_x`). The file name in the directives is the path that
+was given to `arinm2c`. Only `lldb` has been tried.
+
+## Options
+
+* `-R`: check at run time the values that are assigned to a subrange variable:
+  assignments, value parameters, `RETURN`, `INC`, `DEC` and the values of a
+  `FOR` variable. `arinm2c -R -M` puts `-R` into the Makefile. Without `-R` only
+  an integer constant is checked (when it is translated). `-DM2_NOCHECK` removes the
+  checks from the C, too. Give `-R` to every module that has to be checked.
+
+## Extensions
+
+* `DISPOSE0(p)`: like `DISPOSE(p)`, and then `p := NIL`. Only the variable
+  that is named is changed, not other pointers to the same memory. `DISPOSE` is
+  not changed.
+
 ## What it does
 
 * Modules: definition, implementation, program and local modules (only the
@@ -157,11 +183,6 @@ not part of Modula-2; they are there so that a test needs no library.
 Modula-2 features that are not listed above, and these (all are plans, with no
 date):
 
-* **Debugger support**: `#line` directives, so that `lldb` and `gdb` show the
-  lines of the `.mod` file.
-* **A run time check of the assignment to a subrange variable**, with an option.
-  Now only a constant is checked (when it is compiled). The name of the option,
-  and what happens without it (now: no check), are not decided.
 * **Better messages of the compile errors**:
   * more than one error (the compilation stops at the first one);
   * the column, and the text of the line;
@@ -205,8 +226,8 @@ for the translator, the C that it writes, and the Makefiles.
   `-7 DIV 3 = -2`, `-7 MOD 3 = -1`. A division by zero is a run time error (see above).
 * **Overflow of a signed integer** is undefined in C. Compile the C with
   `-fwrapv`: the value then wraps. There is no run time error for an overflow.
-* **A value assigned to a subrange variable** is not checked at run time (a
-  constant is checked when it is translated).
+* **A value assigned to a subrange variable** is checked at run time only with
+  `-R` (see "Options"); an integer constant is always checked when it is translated.
 * **Names in C**: a procedure `P` of a module `M` is the C function `M_P`, a
   variable is `M_x`. The names are the symbols of the link, so `M_P` must not be
   the name of another function. A module `pthread` with a procedure `create` is

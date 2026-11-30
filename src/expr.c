@@ -52,10 +52,9 @@ void check_assign(Type *dst, Expr *e, const char *what)
         die("a type name cannot be used here");
     switch (dst->k) {
     case K_INT:
-        /* ponytail: a value assigned to a subrange variable is not checked at
-           run time (only a constant is checked at translation time); the PIM4
-           Report: "must lie within the specified interval"; upgrade: m2_idx
-           like check for every assignment to a subrange variable */
+        /* the PIM4 Report: a value assigned to a subrange variable "must lie
+           within the specified interval". A constant is checked here, the other
+           values when the program runs, with -R (conv) */
         ok = s->k == K_Z || (s->k == K_INT && s->size == dst->size);
         if (s->k == K_INT && !ok)
             die("cannot %s %s to %s%s: use VAL", what, tname(s), tname(dst), where);
@@ -88,9 +87,29 @@ void check_assign(Type *dst, Expr *e, const char *what)
         die("cannot %s %s to %s%s", what, tname(s), tname(dst), where);
 }
 
+int range_check;
+
+char *ordv(Type *t, const char *c)
+{
+    if (t->k == K_CHAR)
+        return fmt("(int64_t)(unsigned char)(%s)", c);
+    return fmt("(int64_t)(%s)", c);
+}
+
+/* ponytail: the bounds and the value are int64_t; ceiling: a subrange of
+   LONGCARD above the largest int64_t; upgrade: an unsigned check */
+char *sub_check(Type *t, const char *v)
+{
+    return fmt("(%s)m2_sub(%s, %s, %s, %s, %d)", t->cname, v, numc(t->slo),
+               numc(t->shi), cstr(srcname), errline);
+}
+
 /* an expression of integer type converted to type t (C text) */
 char *conv(Type *dst, Expr *e)
 {
+    /* an integer constant is checked by check_assign */
+    if (range_check && dst->sub && !(dst->k == K_INT && e->isconst))
+        return sub_check(dst, ordv(dst, e->c));
     if (dst->k == K_INT && isint(e->t))
         return fmt("(%s)(%s)", dst->cname, e->c);
     if (dst->k == K_REAL && isreal(e->t))

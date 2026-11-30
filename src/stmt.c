@@ -57,8 +57,8 @@ static void for_stmt(void)
     Sym *s = resolve(find(n));
     Expr v, from, to;
     long long step = 1;
-    int id = ++loopid;
-    char *ct;
+    int id = ++loopid, line = srcline;
+    char *ct, *var, *lim;
     if (!s || s->k != S_VAR)
         die("'%s' is not a variable", n);
     v = designator(s);
@@ -83,9 +83,36 @@ static void for_stmt(void)
     emit("{");
     ind++;
     emit("%s _lim%d = (%s)(%s);", ct, id, ct, to.c);
-    emit("for (%s = (%s)(%s); %s %s _lim%d; %s += (%s)(%lld)) {", v.c, ct, from.c,
-         v.c, step > 0 ? "<=" : ">=", id, v.c, ct, step);
+    if (range_check && v.t->sub) {
+        /* only the values that the variable gets are checked: none when the
+           loop does not run, and the last one need not be the limit */
+        char *f = fmt("_from%d", id), *first, *lim;
+        emit("%s %s = (%s)(%s);", ct, f, ct, from.c);
+        first = ordv(v.t, f);
+        lim = ordv(v.t, fmt("_lim%d", id));
+        emit("if (%s %s %s) {", first, step > 0 ? "<=" : ">=", lim);
+        emit("  (void)%s;", sub_check(v.t, first));
+        emit("  (void)%s;",
+             sub_check(v.t, fmt("%s + (%s - %s) / (%lld) * (%lld)", first, lim,
+                                first, step, step)));
+        emit("}");
+        from.c = f;
+    }
+    /* not a C for loop: the variable must not be stepped past the limit, or
+       it can wrap around at the end of its type and the loop never ends.
+       CHAR is compared unsigned */
+    var = v.t->k == K_CHAR ? fmt("(unsigned char)(%s)", v.c) : v.c;
+    lim = fmt(v.t->k == K_CHAR ? "(unsigned char)_lim%d" : "_lim%d", id);
+    emit("%s = (%s)(%s);", v.c, ct, from.c);
+    emit("if (%s %s %s) for (;;) {", var, step > 0 ? "<=" : ">=", lim);
     cond_block();
+    srcline = line;
+    emit("  if (%s %s %s ||", var, step > 0 ? ">" : "<", lim);
+    emit("      (uint64_t)%s - (uint64_t)%s < %lluULL)", step > 0 ? lim : var,
+         step > 0 ? var : lim,
+         step > 0 ? (unsigned long long)step : -(unsigned long long)step);
+    emit("    break;");
+    emit("  %s += (%s)(%lld);", v.c, ct, step);
     emit("}");
     ind--;
     emit("}");
@@ -109,6 +136,7 @@ static void case_stmt(void)
     for (;;) {
         if (accept("|"))
             continue;
+        srcline = tok.line;
         if (accept("ELSE")) {
             emit("default:");
             had_else = 1;
@@ -142,6 +170,7 @@ static void case_stmt(void)
         emit("  break;");
     }
     if (!had_else) {
+        srcline = line;
         emit("default:");
         emit("  m2_fail(%s, %d, \"no label of the CASE fits the value %%lld\", "
              "(long long)_sel%d);", cstr(srcname), line, id);
@@ -187,20 +216,24 @@ static void with_stmt(void)
 
 static void stmt(void)
 {
+    srcline = tok.line;
     if (accept("IF")) {
         Expr c = boolexpr();
         expect("THEN");
         emit("if (%s) {", c.c);
         cond_block();
+        srcline = tok.line;
         while (accept("ELSIF")) {
             c = boolexpr();
             expect("THEN");
             emit("} else if (%s) {", c.c);
             cond_block();
+            srcline = tok.line;
         }
         if (accept("ELSE")) {
             emit("} else {");
             cond_block();
+            srcline = tok.line;
         }
         emit("}");
         expect("END");
@@ -209,12 +242,14 @@ static void stmt(void)
         expect("DO");
         emit("while (%s) {", c.c);
         cond_block();
+        srcline = tok.line;
         emit("}");
         expect("END");
     } else if (accept("REPEAT")) {
         Expr c;
         emit("do {");
         cond_block();
+        srcline = tok.line;
         expect("UNTIL");
         c = boolexpr();
         emit("} while (!%s);", c.c);
@@ -225,6 +260,7 @@ static void stmt(void)
         curloop[nloop++] = id;
         emit("for (;;) {");
         cond_block();
+        srcline = tok.line;
         emit("}");
         emit("L_exit%d:;", id);
         nloop--;
@@ -278,7 +314,8 @@ static void stmt(void)
             write_args(0);
         } else if (!strcmp(n, "WRITELN")) {
             write_args(1);
-        } else if (!strcmp(n, "NEW") || !strcmp(n, "DISPOSE")) {
+        } else if (!strcmp(n, "NEW") || !strcmp(n, "DISPOSE") ||
+                   !strcmp(n, "DISPOSE0")) {
             Expr a;
             expect("(");
             a = expr();
@@ -292,8 +329,17 @@ static void stmt(void)
             else if (n[0] == 'N')
                 emit("%s = m2_alloc(sizeof(*%s), %s, %d);", a.c, a.c,
                      cstr(srcname), errline);
-            else
+            else if (!strcmp(n, "DISPOSE"))
                 emit("free(%s);", a.c);
+            else {
+                /* DISPOSE0 (not in PIM4): free, then NIL; the variable is
+                   evaluated once */
+                emit("{");
+                emit("  %s *_p = &(%s);", a.t->cname, a.c);
+                emit("  free(*_p);");
+                emit("  *_p = NULL;");
+                emit("}");
+            }
         } else if (!strcmp(n, "INC") || !strcmp(n, "DEC")) {
             Expr a, k;
             int inc = n[0] == 'I';
@@ -311,7 +357,16 @@ static void stmt(void)
                 check_assign(a.t, &k, "add");
             else if (!isint(k.t))
                 die("%s: an integer is expected", n);
-            emit("%s %s= (%s)(%s);", a.c, inc ? "+" : "-", a.t->cname, k.c);
+            if (range_check && a.t->sub) {
+                /* the variable is evaluated once */
+                emit("{");
+                emit("  %s *_p = &(%s);", a.t->cname, a.c);
+                emit("  *_p = %s;",
+                     sub_check(a.t, fmt("%s %s (int64_t)(%s)", ordv(a.t, "*_p"),
+                                        inc ? "+" : "-", k.c)));
+                emit("}");
+            } else
+                emit("%s %s= (%s)(%s);", a.c, inc ? "+" : "-", a.t->cname, k.c);
         } else if (!strcmp(n, "INCL") || !strcmp(n, "EXCL")) {
             Expr a, k;
             expect("(");

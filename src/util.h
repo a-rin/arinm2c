@@ -22,6 +22,13 @@ void *grow(void *list, int n, size_t size);
 
 void emit(const char *f, ...);
 
+/* the line of the Modula-2 source that the following C text comes from
+   (0: no more #line directives) */
+extern int srcline;
+char *linedir(int line);
+/* text was written without emit: the next line needs its #line again */
+void line_reset(void);
+
 char *cstr(const char *s);
 
 char *cchar(unsigned char c);

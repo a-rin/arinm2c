@@ -41,12 +41,35 @@ char *fmt(const char *f, ...)
     return p;
 }
 
+int srcline;
+
+/* the line that the C compiler gives to the next line of the output */
+static int nextline;
+
+char *linedir(int line)
+{
+    return fmt("#line %d %s\n", line, cstr(srcname));
+}
+
+void line_reset(void)
+{
+    nextline = 0;
+}
+
+/* a debugger shows the lines of the Modula-2 source: one statement can be
+   several lines of C, so every line of C that would get another number than
+   srcline has a #line before it */
 void emit(const char *f, ...)
 {
     va_list ap;
     int i;
     if (quiet)
         return;
+    if (srcline) {
+        if (srcline != nextline)
+            fputs(linedir(srcline), out);
+        nextline = srcline + 1;
+    }
     for (i = 0; i < ind; i++)
         fputs("  ", out);
     va_start(ap, f);
@@ -112,6 +135,7 @@ void emit_t(const char *f, ...)
 FILE *cap_begin(void)
 {
     FILE *old = out;
+    line_reset();
     out = tmpfile();
     if (!out) {
         perror("tmpfile");
@@ -133,6 +157,7 @@ char *cap_end(FILE *old)
     buf[n] = 0;
     fclose(out);
     out = old;
+    line_reset();
     return buf;
 }
 

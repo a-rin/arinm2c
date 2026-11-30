@@ -312,6 +312,8 @@ int deps_main(void)
         ldlibs = fmt("%s -L %s -l%s", ldlibs, libs[i]->dir, libs[i]->name);
         mfiles = fmt("%s %s", mfiles, libs[i]->mpath);
     }
+    if (range_check)
+        m2flags = fmt("%s -R", m2flags);
     fprintf(out, "# made by arinm2c -M %s: do not edit\n", srcname);
     fprintf(out, "M2C = arinm2c\nM2FLAGS =%s\n", m2flags);
     fprintf(out, "CFLAGS = -std=c11 -fwrapv -Wall -Wno-unused-label\n");

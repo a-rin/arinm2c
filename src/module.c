@@ -296,6 +296,7 @@ static void std_includes(void)
     emit("#ifdef M2_NOCHECK");
     emit("#define m2_idx(i, lo, hi, file, line) ((int64_t)(i) - (lo))");
     emit("#define m2_chk(b, file, line) (b)");
+    emit("#define m2_sub(v, lo, hi, file, line) (v)");
     emit("#else");
     emit("M2_UNUSED static inline int64_t m2_idx(int64_t i, int64_t lo, int64_t hi,");
     emit("                             const char *file, int line)");
@@ -310,6 +311,14 @@ static void std_includes(void)
     emit("  if (b == 0)");
     emit("    m2_fail(file, line, \"division by zero\");");
     emit("  return b;");
+    emit("}");
+    emit("M2_UNUSED static inline int64_t m2_sub(int64_t v, int64_t lo, int64_t hi,");
+    emit("                             const char *file, int line)");
+    emit("{");
+    emit("  if (v < lo || v > hi)");
+    emit("    m2_fail(file, line, \"value %%lld is outside %%lld..%%lld\", (long long)v,");
+    emit("            (long long)lo, (long long)hi);");
+    emit("  return v;");
     emit("}");
     emit("#endif");
     emit("M2_UNUSED static inline void *m2_alloc(size_t n, const char *file, int line)");
@@ -417,6 +426,7 @@ void impl_module(void)
         if (s->k == S_TYPE && s->exported && s->t->copaque && !s->t->base)
             die("the opaque type '%s' is not completed", s->name);
     emit("");
+    srcline = tok.line;
     emit("void %s_init(void)", modname);
     emit("{");
     ind++;
@@ -427,12 +437,14 @@ void impl_module(void)
     body_start();
     if (accept("BEGIN"))
         stmts();
+    srcline = tok.line;
     expect("END");
     if (strcmp(ident(), modname))
         die("the module end name does not match '%s'", modname);
     expect(".");
     ind--;
     emit("}");
+    srcline = 0;
     for (s = globals; s; s = s->next)
         if (s->k == S_PROC && s->exported && !s->defined)
             die("procedure '%s' of the definition module has no body", s->name);
@@ -452,12 +464,14 @@ void module(void)
     import_list();
     decls();
     emit("");
+    srcline = tok.line;
     emit("int main(void)");
     emit("{");
     ind++;
     body_start();
     if (accept("BEGIN"))
         stmts();
+    srcline = tok.line;
     expect("END");
     if (strcmp(ident(), modname))
         die("the module end name does not match '%s'", modname);
@@ -465,6 +479,7 @@ void module(void)
     emit("return 0;");
     ind--;
     emit("}");
+    srcline = 0;
     if (tok.k != T_EOF)
         die("text after the end of the module");
     emit_versions();

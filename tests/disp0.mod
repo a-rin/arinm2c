@@ -1,0 +1,21 @@
+MODULE disp0;
+TYPE P = POINTER TO RECORD n: INTEGER END;
+VAR p: P; a: ARRAY [0..1] OF P; k: INTEGER;
+
+PROCEDURE Index(): INTEGER;
+BEGIN
+  INC(k);
+  RETURN 1
+END Index;
+
+BEGIN
+  NEW(p);
+  DISPOSE0(p);
+  IF p = NIL THEN WRITE("NIL") END;
+  DISPOSE0(p);
+  NEW(a[1]);
+  k := 0;
+  DISPOSE0(a[Index()]);
+  IF a[1] = NIL THEN WRITE(" NIL ", k) END;
+  WRITELN
+END disp0.

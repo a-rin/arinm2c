@@ -11,7 +11,9 @@ int main(int argc, char **argv)
         return versions_main(argc - 2, argv + 2);
     incdirs = grow(NULL, 0, sizeof *incdirs);   /* the slot 0: the source directory */
     for (i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "-M"))
+        if (!strcmp(argv[i], "-R"))
+            range_check = 1;
+        else if (!strcmp(argv[i], "-M"))
             want_deps = 1;
         else if (!strcmp(argv[i], "-P"))
             want_manifest = 1;
@@ -36,7 +38,7 @@ int main(int argc, char **argv)
         }
     }
     if (!srcname) {
-        fprintf(stderr, "usage: arinm2c [-I dir] [-L dir] [-l lib] [-M|-P] file.{mod,def,m2lib} [-o file]\n       arinm2c -V file...\n");
+        fprintf(stderr, "usage: arinm2c [-I dir] [-L dir] [-l lib] [-R] [-M|-P] file.{mod,def,m2lib} [-o file]\n       arinm2c -V file...\n");
         return 2;
     }
     text = readfile(srcname);

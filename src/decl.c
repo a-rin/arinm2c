@@ -186,6 +186,7 @@ static void flush_procs(void)
     for (i = 0; i < ndone; i++)
         fputs(done[i].text, out);
     ndone = 0;
+    line_reset();
 }
 
 static void proc_decl(void)
@@ -196,6 +197,7 @@ static void proc_decl(void)
     char *params = NULL, *proto, *outer_mod = modname, *body = "", *text;
     char *fields, *init, *fr;
     int i, reuse = 0, nested = inproc, saved_ind = ind;
+    int head = tok.line, tail;
     Proc *old = NULL;
     PCtx ctx, *parent = cur_p;
     Done *d;
@@ -309,6 +311,8 @@ static void proc_decl(void)
         stmts();
         body = cap_end(o);
     }
+    tail = tok.line;
+    srcline = 0;
     expect("END");
     if (strcmp(ident(), n))
         die("the procedure end name does not match '%s'", n);
@@ -317,7 +321,7 @@ static void proc_decl(void)
     /* the C function */
     fr = fmt("Fr_%s", s->cname);
     param_code(&ctx, ctx.framed, &fields, &init);
-    text = fmt("%s {\n", proto);
+    text = fmt("%s%s {\n", linedir(head), proto);
     d = &done[ndone];
     memset(d, 0, sizeof *d);
     if (ctx.framed) {
@@ -336,7 +340,7 @@ static void proc_decl(void)
             text = fmt("%s  %s\n", text, lv->decl);
         text = fmt("%s%s", text, init);
     }
-    d->text = fmt("%s%s}\n\n", text, body);
+    d->text = fmt("%s%s%s}\n\n", text, body, linedir(tail));
     d->proto = reuse ? NULL : fmt("%s;\n", proto);
     ndone++;
 
@@ -430,12 +434,15 @@ static void local_module(void)
             die("too many local modules");
         mainbody = 0;
         emit("");
+        srcline = tok.line;
         emit("static void %s(void)", init);
         emit("{");
         ind++;
         stmts();
         ind--;
+        srcline = tok.line;
         emit("}");
+        srcline = 0;
         mainbody = savedmain;
         lmod_inits[nlmod++] = init;
     }

@@ -8,6 +8,8 @@
 # header), NAME.mod (translated to C), and hand written NAME.c for a definition
 # module that has no implementation module.
 cd "$(dirname "$0")/.." || exit 1
+# a test program that loops must not fill the disk
+ulimit -t 60; ulimit -f 20480
 tmp=${TMPDIR:-/tmp}/arinm2c.$$
 mkdir -p "$tmp"
 fail=0; n=0
@@ -45,7 +47,8 @@ for m in tests/*.mod; do
     fi
     continue
   fi
-  if ! ./arinm2c -I tests/lib "$m" -o "$tmp/$b.c" 2>"$tmp/$b.msg"; then
+  # NAME.flags: more options of the translator
+  if ! ./arinm2c $(cat "tests/$b.flags" 2>/dev/null) -I tests/lib "$m" -o "$tmp/$b.c" 2>"$tmp/$b.msg"; then
     echo "FAIL $b: $(cat "$tmp/$b.msg")"; fail=$((fail+1)); continue
   fi
   if ! ${CC:-cc} -std=c11 -fwrapv -Wall -Wno-unused-label -I "$tmp" -o "$tmp/$b" "$tmp/$b.c" $libs 2>"$tmp/$b.cc"; then
@@ -199,6 +202,23 @@ printf 'MODULE mmain;\nFROM Q20 IMPORT T;\nVAR x: T;\nBEGIN\n  x := 1\nEND mmain
 if ./arinm2c -L "$many/pfx" $largs -M "$many/mmain.mod" -o "$many/Makefile" 2>"$many/err" && grep -q -- "-llib20" "$many/Makefile"; then
   echo "ok   lib/20 libraries"
 else echo "FAIL lib/20 libraries: $(cat "$many/err")"; fail=$((fail+1)); fi
+# -R goes into the Makefile of -M
+n=$((n+1))
+if ./arinm2c -R -I tests/lib -M tests/m10.mod -o "$tmp/r.mk" && grep -q '^M2FLAGS =.* -R$' "$tmp/r.mk"; then
+  echo "ok   make/-R"
+else echo "FAIL make/-R"; fail=$((fail+1)); fi
+# #line: the C text of a statement has the line of the statement in line.mod
+n=$((n+1))
+lineof() {  # lineof TEXT: the line that the C compiler gives to TEXT
+  awk -v t="$1" '/^#line /{n=$2; next} index($0, t){print n; exit} {n++}' "$tmp/line.c"
+}
+got=""
+for t in 'v_n) {' 'line_s + v_n' 'line_Add((int32_t)(10))' \
+         'line_Add((int32_t)(100))' 'line_s -=' 'while (!' 'putchar(' 'return 0;'; do
+  got="$got $(lineof "$t")"
+done
+if [ "$got" = " 4 6 13 15 21 22 24 25" ]; then echo "ok   #line"
+else echo "FAIL #line: got$got"; fail=$((fail+1)); fi
 rm -rf "$tmp"
 echo "$n tests, $fail failed"
 [ "$fail" = 0 ]
