@@ -17,7 +17,7 @@ char *conv(Type *dst, Expr *e);
 /* -R: check the values that are assigned to a subrange variable */
 extern int range_check;
 /* the C text of the ordinal number of the value c of type t */
-char *ordv(Type *t, const char *c);
+char *ordv(const char *c);
 /* the C text that checks that the number v is in the subrange t and gives it */
 char *sub_check(Type *t, const char *v);
 

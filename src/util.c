@@ -102,7 +102,11 @@ char *cchar(unsigned char c)
 {
     if (c == '\'' || c == '\\')
         return fmt("'\\%c'", c);
-    if (c < 32 || c > 126)
+    /* a character constant of C is a signed char: a code above 126 is
+       written as a number */
+    if (c > 126)
+        return fmt("%u", c);
+    if (c < 32)
         return fmt("'\\%03o'", c);
     return fmt("'%c'", c);
 }

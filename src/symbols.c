@@ -111,7 +111,7 @@ void init_predef(void)
     t_int64 = mk(K_INT, 8, 1, "int64_t");
     t_card64 = mk(K_INT, 8, 0, "uint64_t");
     t_bool = mk(K_BOOL, 1, 0, "uint8_t");
-    t_char = mk(K_CHAR, 1, 0, "char");
+    t_char = mk(K_CHAR, 1, 0, "unsigned char");
     t_z = mk(K_Z, 0, 1, "int64_t");
     t_str = mk(K_STR, 0, 0, "const char *");
     t_nil = mk(K_NIL, 8, 0, "void *");

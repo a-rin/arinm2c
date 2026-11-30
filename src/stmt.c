@@ -88,8 +88,8 @@ static void for_stmt(void)
            loop does not run, and the last one need not be the limit */
         char *f = fmt("_from%d", id), *first, *lim;
         emit("%s %s = (%s)(%s);", ct, f, ct, from.c);
-        first = ordv(v.t, f);
-        lim = ordv(v.t, fmt("_lim%d", id));
+        first = ordv(f);
+        lim = ordv(fmt("_lim%d", id));
         emit("if (%s %s %s) {", first, step > 0 ? "<=" : ">=", lim);
         emit("  (void)%s;", sub_check(v.t, first));
         emit("  (void)%s;",
@@ -99,10 +99,9 @@ static void for_stmt(void)
         from.c = f;
     }
     /* not a C for loop: the variable must not be stepped past the limit, or
-       it can wrap around at the end of its type and the loop never ends.
-       CHAR is compared unsigned */
-    var = v.t->k == K_CHAR ? fmt("(unsigned char)(%s)", v.c) : v.c;
-    lim = fmt(v.t->k == K_CHAR ? "(unsigned char)_lim%d" : "_lim%d", id);
+       it can wrap around at the end of its type and the loop never ends */
+    var = v.c;
+    lim = fmt("_lim%d", id);
     emit("%s = (%s)(%s);", v.c, ct, from.c);
     emit("if (%s %s %s) for (;;) {", var, step > 0 ? "<=" : ">=", lim);
     cond_block();
@@ -362,7 +361,7 @@ static void stmt(void)
                 emit("{");
                 emit("  %s *_p = &(%s);", a.t->cname, a.c);
                 emit("  *_p = %s;",
-                     sub_check(a.t, fmt("%s %s (int64_t)(%s)", ordv(a.t, "*_p"),
+                     sub_check(a.t, fmt("%s %s (int64_t)(%s)", ordv("*_p"),
                                         inc ? "+" : "-", k.c)));
                 emit("}");
             } else

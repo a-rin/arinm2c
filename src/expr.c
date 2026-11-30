@@ -3,6 +3,8 @@
 
 char *numc(long long v)
 {
+    if (v == INT64_MIN)
+        return "(-9223372036854775807LL - 1)";
     if (v < 0)
         return v >= -2147483647LL ? fmt("(%lld)", v) : fmt("(%lldLL)", v);
     return v <= 2147483647LL ? fmt("%lld", v) : fmt("%lldLL", v);
@@ -89,10 +91,8 @@ void check_assign(Type *dst, Expr *e, const char *what)
 
 int range_check;
 
-char *ordv(Type *t, const char *c)
+char *ordv(const char *c)
 {
-    if (t->k == K_CHAR)
-        return fmt("(int64_t)(unsigned char)(%s)", c);
     return fmt("(int64_t)(%s)", c);
 }
 
@@ -109,7 +109,7 @@ char *conv(Type *dst, Expr *e)
 {
     /* an integer constant is checked by check_assign */
     if (range_check && dst->sub && !(dst->k == K_INT && e->isconst))
-        return sub_check(dst, ordv(dst, e->c));
+        return sub_check(dst, ordv(e->c));
     if (dst->k == K_INT && isint(e->t))
         return fmt("(%s)(%s)", dst->cname, e->c);
     if (dst->k == K_REAL && isreal(e->t))
@@ -158,7 +158,8 @@ static char *open_arg(Type *pt, Expr *a, const char *who)
     if (a->t->k == K_STR || (a->t->k == K_CHAR && a->sraw)) {
         if (el != t_char)
             die("a string cannot be passed to '%s'", who);
-        return fmt("%s, %d", cstr(a->sraw), (int)strlen(a->sraw) - 1);
+        return fmt("(unsigned char *)%s, %d", cstr(a->sraw),
+                   a->t->k == K_CHAR ? 0 : (int)strlen(a->sraw) - 1);
     }
     if (a->t->k == K_ARR && a->t->base == el)
         return fmt("%s.a, %lld", a->c, a->t->hi - a->t->lo);
@@ -420,6 +421,57 @@ static Expr set_constructor(void)
     return e;
 }
 
+/* MAX(T) and MIN(T): the largest and the smallest value of the type T. An
+   integer result is like a literal, as the result of HIGH and ORD is */
+static Expr extreme(Type *t, int max)
+{
+    const char *who = max ? "MAX" : "MIN";
+    Expr e;
+    memset(&e, 0, sizeof e);
+    e.t = t;
+    if (t->k == K_REAL) {
+        const char *m = t == t_sreal ? "FLT_MAX"
+                        : t == t_lreal ? "LDBL_MAX" : "DBL_MAX";
+        e.rconst = 1;
+        e.c = max ? (char *)m : fmt("(-%s)", m);
+        return e;
+    }
+    if (t->k == K_INT && !t->sub) {
+        uint64_t all = t->size == 8 ? UINT64_MAX
+                                    : ((uint64_t)1 << (8 * t->size)) - 1;
+        long long top = (long long)(all >> 1);
+        if (t->sign)
+            return constint(max ? top : -top - 1);
+        if (!max)
+            return constint(0);
+        if (t->size < 8)
+            return constint((long long)all);
+        /* ponytail: a constant is an int64_t, so MAX of CARD64 is not one: it
+           cannot be used in CONST or in a bound; upgrade: unsigned constants */
+        e.c = "UINT64_MAX";
+        return e;
+    }
+    if (t->k == K_CHAR) {
+        unsigned char c = t->sub ? (max ? t->shi : t->slo) : (max ? 255 : 0);
+        char *s = calloc(2, 1);
+        s[0] = (char)c;
+        e.sraw = s;
+        e.c = cchar(c);
+        return e;
+    }
+    if (t->k != K_INT && t->k != K_ENUM && t->k != K_BOOL)
+        die("%s: %s has no order", who, tname(t));
+    e.isconst = 1;
+    if (t->k == K_BOOL && !t->sub)
+        e.v = max;
+    else
+        e.v = max ? t->shi : t->slo;
+    if (t->k == K_INT)
+        return constint(e.v);
+    e.c = numc(e.v);
+    return e;
+}
+
 static Expr factor(void)
 {
     Expr e;
@@ -515,6 +567,15 @@ static Expr factor(void)
                 return constint((long long)strlen(a.sraw) - 1);
             die("HIGH needs an array");
         }
+        if (!strcmp(n, "MAX") || !strcmp(n, "MIN")) {
+            Expr a;
+            expect("(");
+            a = expr();
+            expect(")");
+            if (!a.istype)
+                die("%s needs the name of a type", n);
+            return extreme(a.t, n[1] == 'A');
+        }
         if (!strcmp(n, "SIZEOF")) {
             Expr a;
             expect("(");
@@ -602,7 +663,7 @@ static Expr factor(void)
             if (!isint(a.t))
                 die("CHR: an integer expected");
             e.t = t_char;
-            e.c = fmt("((char)(%s))", a.c);
+            e.c = fmt("((unsigned char)(%s))", a.c);
             return e;
         }
         if (!strcmp(n, "ODD")) {
@@ -857,7 +918,7 @@ Expr constexpr_(void)
 {
     Expr e = expr();
     if (!e.isconst && !(e.t->k == K_CHAR && e.sraw) && e.t->k != K_BOOL &&
-        e.t->k != K_STR && !(e.t->k == K_RZ && e.rconst))
+        e.t->k != K_STR && !e.rconst)
         die("a constant expression is expected");
     return e;
 }

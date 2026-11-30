@@ -182,6 +182,11 @@ aarch64 Linux). As for the integers, the three cannot be mixed in an expression:
 `VAL(LONGREAL, x)` converts. A real literal (`2.5`, `1.5E3`) fits all of them.
 `FLOAT(i)` makes a `REAL` of an integer and `TRUNC(x)` an integer of a real number.
 
+`MAX(T)` and `MIN(T)` are the largest and the smallest value of a type: an
+integer type, `CHAR`, `BOOLEAN`, an enumeration, a subrange or a real type. They
+are constants (but `MAX` of `CARD64` and `LONGCARD` cannot be used where the
+translator needs the value, as in `CONST`). An integer result is like a literal.
+
 ### Built in for tests
 
 `WRITE` and `WRITELN` print integers, characters, strings and booleans. They are
@@ -237,6 +242,9 @@ for the translator, the C that it writes, and the Makefiles.
   `-fwrapv`: the value then wraps. There is no run time error for an overflow.
 * **A value assigned to a subrange variable** is checked at run time only with
   `-R` (see "Options"); an integer constant is always checked when it is translated.
+* **`CHAR`** is `unsigned char`: its values are 0..255. A module that is written
+  in C has to use `unsigned char` for `CHAR` (and `unsigned char *` for
+  `ARRAY OF CHAR`).
 * **Names in C**: a procedure `P` of a module `M` is the C function `M_P`, a
   variable is `M_x`. The names are the symbols of the link, so `M_P` must not be
   the name of another function. A module `pthread` with a procedure `create` is

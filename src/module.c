@@ -268,6 +268,7 @@ static void import_list(void)
 
 static void std_includes(void)
 {
+    emit("#include <float.h>");
     emit("#include <stdint.h>");
     emit("#include <stdio.h>");
     emit("#include <stdarg.h>");
