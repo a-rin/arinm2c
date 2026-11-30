@@ -9,7 +9,7 @@
 # module that has no implementation module.
 cd "$(dirname "$0")/.." || exit 1
 # a test program that loops must not fill the disk
-ulimit -t 60; ulimit -f 20480
+ulimit -t 60; ulimit -S -f 20480   # soft: the core test needs more
 tmp=${TMPDIR:-/tmp}/arinm2c.$$
 mkdir -p "$tmp"
 fail=0; n=0
@@ -219,6 +219,33 @@ for t in 'v_n) {' 'line_s + v_n' 'line_Add((int32_t)(10))' \
 done
 if [ "$got" = " 4 6 13 15 21 22 24 25" ]; then echo "ok   #line"
 else echo "FAIL #line: got$got"; fail=$((fail+1)); fi
+# a core dump of a run time error (-DM2_ABORT), read with lldb: the lines and the
+# source are the ones of tests/core/cdump.mod, and the variables can be read.
+# Skipped without lldb or when no NAME.core is written (as FreeBSD does)
+d="$tmp/core"; mkdir "$d"
+if ./arinm2c "$root/tests/core/cdump.mod" -o "$d/cdump.c" &&
+   ${CC:-cc} -std=c11 -fwrapv -g -DM2_ABORT -o "$d/cdump" "$d/cdump.c"; then
+  # the core (about 12 MB) must not be cut by the limit of the file size
+  (ulimit -S -f 131072; cd "$d" && ./cdump >/dev/null 2>&1; :) 2>/dev/null
+  if ! command -v lldb >/dev/null 2>&1 || [ ! -f "$d/cdump.core" ]; then
+    echo "skip core (no lldb or no core file)"
+  else
+    n=$((n+1))
+    lcore() { (cd "$d" && lldb --batch -c cdump.core cdump "$@" 2>&1); }
+    lcore -o bt >"$d/bt"
+    f=$(sed -n 's/.*frame #\([0-9]*\):.*`cdump_Store(.*/\1/p' "$d/bt" | head -1)
+    lcore -o "frame select ${f:-0}" -o "frame variable" -o "target variable cdump_x" >"$d/var"
+    if grep -q 'cdump_Store(v_i=10) at cdump.mod:9' "$d/bt" &&
+       grep -q 'cdump_Fill(v_last=10) at cdump.mod:16' "$d/bt" &&
+       grep -q 'main at cdump.mod:21' "$d/bt" &&
+       grep -q -- '-> 9 .*x\[i\] := n' "$d/var" &&
+       grep -q 'v_n = 20' "$d/var" && grep -qF '[9] = 18' "$d/var"; then
+      echo "ok   core (lldb shows the .mod source and the variables)"
+    else
+      echo "FAIL core:"; cat "$d/bt" "$d/var"; fail=$((fail+1))
+    fi
+  fi
+else n=$((n+1)); echo "FAIL core: build"; fail=$((fail+1)); fi
 rm -rf "$tmp"
 echo "$n tests, $fail failed"
 [ "$fail" = 0 ]

@@ -63,6 +63,15 @@ The names of the variables and procedures are those of the C (see "Names in C";
 a local variable `x` is `v_x`). The file name in the directives is the path that
 was given to `arinm2c`. Only `lldb` has been tried.
 
+To look at a run time error afterwards, compile with `-DM2_ABORT`: the program
+then ends with `abort()` and leaves a core dump.
+
+    cc -g -fwrapv -DM2_ABORT -o main Main.c Stack.c
+    ./main                 # Abort trap (core dumped)
+    lldb -c main.core main # bt, frame select N, frame variable
+
+A variable of a module is `Module_name` (`target variable Main_x`).
+
 ## Options
 
 * `-R`: check at run time the values that are assigned to a subrange variable:
