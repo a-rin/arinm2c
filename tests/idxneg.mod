@@ -1,0 +1,9 @@
+MODULE idxneg;
+VAR a: ARRAY [3..7] OF INTEGER;
+PROCEDURE P(x: ARRAY OF INTEGER; i: INTEGER);
+BEGIN
+  WRITE(x[i])
+END P;
+BEGIN
+  P(a, -1)
+END idxneg.

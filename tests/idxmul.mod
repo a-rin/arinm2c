@@ -1,0 +1,9 @@
+MODULE idxmul;
+VAR m: ARRAY [0..1] OF ARRAY [0..2] OF INTEGER;
+PROCEDURE P(VAR x: ARRAY OF ARRAY OF INTEGER; i, j: INTEGER);
+BEGIN
+  x[i][j] := 1
+END P;
+BEGIN
+  P(m, 1, 3)
+END idxmul.

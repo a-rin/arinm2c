@@ -1,0 +1,9 @@
+MODULE idxvar;
+VAR a: ARRAY [3..7] OF INTEGER;
+PROCEDURE P(VAR x: ARRAY OF INTEGER; i: INTEGER);
+BEGIN
+  x[i] := 1
+END P;
+BEGIN
+  P(a, 5)
+END idxvar.
