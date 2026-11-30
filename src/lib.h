@@ -5,7 +5,7 @@
 
 /* the version of the C that the translator writes: a library built with
    another one does not fit */
-#define M2_ABI 1
+#define M2_ABI 2
 
 typedef struct Lib {
     char *name, *dir, *mpath;   /* mpath: the path of NAME.m2lib */

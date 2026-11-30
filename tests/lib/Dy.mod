@@ -1,0 +1,5 @@
+IMPLEMENTATION MODULE Dy;
+BEGIN
+  v := 1;
+  WRITELN("Dy body")
+END Dy.

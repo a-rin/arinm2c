@@ -1,0 +1,2 @@
+DEFINITION MODULE noimpmod [NOIMPLEMENTATION];
+END noimpmod.

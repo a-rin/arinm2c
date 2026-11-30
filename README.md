@@ -46,10 +46,17 @@ those that you gave to `arinm2c -M`, so run `make` in the directory in which you
 ran it. The generated files (`.h`, `.c`, `.o`) are written in the current
 directory. A circular import is an error.
 
-A module that has a definition module but no implementation module can be
-written in C by hand; see `tests/lib/InOut.def` and `tests/lib/InOut.c`.
-Every module with a body has a function `X_init()` that runs its body once; the
-program calls the ones of the imported modules first.
+Every implementation module has a function `X_init()` that runs its body once
+(also when it has no `BEGIN`); the program calls the ones of the imported modules
+first. It is always called, so a missing implementation is a link error (`-M`
+reports it when it writes the Makefile). What a definition module imports counts
+as imported, too: those bodies run before the module (also when only types of
+them are used), and `-M` links them.
+
+A module can be written in C by hand. Either declare it `[NOIMPLEMENTATION]` (see
+"Extensions"; `tests/lib/InOut.def` and `tests/lib/InOut.c`), or, when it needs
+an initialization, do not declare it and define `void X_init(void)` in the C
+(`tests/lib/CInit.c`). Every importer calls it, so it must do its work only once.
 
 ## Debugging
 
@@ -82,6 +89,10 @@ A variable of a module is `Module_name` (`target variable Main_x`).
 
 ## Extensions
 
+* `DEFINITION MODULE X [NOIMPLEMENTATION];`: the module has no implementation
+  module (in PIM4 definition and implementation modules exist in pairs): it
+  declares only types and constants, or it is written in C. Nobody calls an
+  `X_init`, and an `X.mod` is an error.
 * `DISPOSE0(p)`: like `DISPOSE(p)`, and then `p := NIL`. Only the variable
   that is named is changed, not other pointers to the same memory. `DISPOSE` is
   not changed.
@@ -136,7 +147,7 @@ To make one, describe it (`#` starts a comment):
 ```
 library foo
 module Stack          # Stack.def, and Stack.mod or a hand written Stack.c
-module Colors         # a module with only types and constants is a module, too
+module Colors         # only types and constants: Colors.def [NOIMPLEMENTATION]
 requires bar          # a library that foo uses
 ```
 

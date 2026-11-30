@@ -11,5 +11,5 @@ BEGIN
   RETURN count
 END Get;
 BEGIN
-  count := 0
+  count := 100
 END Cnt.

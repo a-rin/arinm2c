@@ -41,7 +41,8 @@ void alias_enum_consts(Sym *ts, Sym *list);
    type already: naming it again is no error */
 int already_aliased(Sym *s);
 
-void def_module(const char *expected, int header);
+/* 1 when the module is declared [NOIMPLEMENTATION] */
+int def_module(const char *expected, int header);
 
 void impl_module(void);
 

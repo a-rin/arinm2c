@@ -10,6 +10,7 @@ typedef struct DM {
     char **defimps, **modimps;          /* the modules imported by .def, .mod */
     int ndi, nmi;
     int visiting, linked;
+    int noimpl;                         /* .def: [NOIMPLEMENTATION] */
     Lib *lib;                           /* the library that has its .def, or NULL */
     struct DM *next;
 } DM;
@@ -28,6 +29,9 @@ static void add_import(char ***list, int *n, const char *name)
     (*list)[(*n)++] = fmt("%s", name);
 }
 
+/* set by scan_imports: the file is a definition module with [...] */
+static int scanned_noimpl;
+
 /* the modules named by FROM m IMPORT and IMPORT m in a source file */
 static void scan_imports(const char *path, char ***list, int *n)
 {
@@ -45,8 +49,14 @@ static void scan_imports(const char *path, char ***list, int *n)
     pos = 0;
     curline = 1;
     next();
+    scanned_noimpl = 0;
     while (tok.k != T_EOF) {
-        if (is("FROM")) {
+        if (is("DEFINITION")) {
+            next();             /* MODULE */
+            next();             /* the name */
+            next();
+            scanned_noimpl = is("[");
+        } else if (is("FROM")) {
             next();
             if (tok.k == T_ID)
                 add_import(list, n, tok.s);
@@ -84,8 +94,10 @@ static DM *get_dm(const char *name)
     m->cpath = findfile(name, ".c");
     if (m->defpath)
         m->lib = lib_of_path(m->defpath);
-    if (m->defpath)
+    if (m->defpath) {
         scan_imports(m->defpath, &m->defimps, &m->ndi);
+        m->noimpl = scanned_noimpl;
+    }
     if (m->modpath)
         scan_imports(m->modpath, &m->modimps, &m->nmi);
     m->next = dms;
@@ -134,12 +146,13 @@ static void def_closure(DM *m, Set *s)
     put(s, m);
 }
 
-/* the modules that the program needs: those imported by the .mod files */
+/* the modules that the program needs: those imported by the .mod files and by
+   the .def files */
 static void link_closure(DM *m, Set *s)
 {
     int i;
-    for (i = 0; i < m->nmi; i++) {
-        DM *x = get_dm(m->modimps[i]);
+    for (i = 0; i < m->nmi + m->ndi; i++) {
+        DM *x = get_dm(i < m->nmi ? m->modimps[i] : m->defimps[i - m->nmi]);
         if (in_set(s, x))
             continue;
         put(s, x);
@@ -294,6 +307,13 @@ int deps_main(void)
     sets_of(top, !is_program && !islib, &link, &all);
     if (islib)
         check_members(L, &link);
+    for (i = 0; i < link.n; i++) {
+        DM *x = link.m[i];
+        if (x->defpath && !x->lib && !x->noimpl && !x->modpath && !x->cpath)
+            die("the module %s has no implementation: neither %s.mod nor %s.c was "
+                "found (a module without one is declared 'DEFINITION MODULE %s "
+                "[NOIMPLEMENTATION];')", x->name, x->name, x->name, x->name);
+    }
 
     /* the directories of the libraries are found again with -L and -l */
     for (i = 1; i < nincdirs; i++) {

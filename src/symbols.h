@@ -52,9 +52,11 @@ typedef struct Sym {
 typedef struct Module {
     char *name;
     Sym *syms;          /* what the definition module declares */
-    int hasimpl;        /* an implementation module (.mod) exists */
+    int noimpl;         /* declared [NOIMPLEMENTATION]: no X_init */
     char md5[33];       /* the version of the definition module */
     int builtin;        /* SYSTEM */
+    struct Module **deps;   /* what the definition module imports */
+    int ndeps;
     struct Module *next;
 } Module;
 

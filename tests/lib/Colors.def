@@ -1,3 +1,3 @@
-DEFINITION MODULE Colors;
+DEFINITION MODULE Colors [NOIMPLEMENTATION];
 TYPE Color = (red, green, blue);
 END Colors.

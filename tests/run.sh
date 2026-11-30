@@ -77,7 +77,7 @@ done
 # arinm2c -M writes a Makefile; make builds the program from it, a second make
 # finds nothing to do, and a changed .def makes make build again
 root=$(pwd)
-for b in m10 m5 chain; do
+for b in m10 m5 chain defimp; do
   n=$((n+1)); d="$tmp/mk_$b"; mkdir "$d" "$d/lib"; cp tests/lib/* "$d/lib/"
   if ! ./arinm2c -I "$d/lib" -M "$root/tests/$b.mod" -o "$d/Makefile" 2>"$d/err"; then
     echo "FAIL make/$b: -M: $(cat "$d/err")"; fail=$((fail+1)); continue
@@ -184,7 +184,7 @@ else echo "FAIL lib/mix: $(tail -3 "$lt/mix.log")"; fail=$((fail+1)); fi
 n=$((n+1)); big="$tmp/big"; mkdir "$big"; printf 'library big\n' >"$big/big.m2lib"
 i=1
 while [ $i -le 70 ]; do
-  printf 'DEFINITION MODULE M%s;\nTYPE T = INTEGER;\nEND M%s.\n' $i $i >"$big/M$i.def"
+  printf 'DEFINITION MODULE M%s [NOIMPLEMENTATION];\nTYPE T = INTEGER;\nEND M%s.\n' $i $i >"$big/M$i.def"
   printf 'module M%s\n' $i >>"$big/big.m2lib"; i=$((i+1))
 done
 if ./arinm2c -I "$big" -M "$big/big.m2lib" -o "$big/Makefile" 2>"$big/err" && grep -q "^M70.h:" "$big/Makefile"; then
@@ -194,14 +194,22 @@ else echo "FAIL lib/70 modules: $(cat "$big/err")"; fail=$((fail+1)); fi
 n=$((n+1)); many="$tmp/many"; mkdir "$many"; i=1; largs=""
 while [ $i -le 20 ]; do
   mkdir -p "$many/pfx/lib$i"
-  printf 'library lib%s\nabi 1\nmodule Q%s\n' $i $i >"$many/pfx/lib$i/lib$i.m2lib"
-  printf 'DEFINITION MODULE Q%s;\nTYPE T = INTEGER;\nEND Q%s.\n' $i $i >"$many/pfx/lib$i/Q$i.def"
+  printf 'library lib%s\nabi 2\nmodule Q%s\n' $i $i >"$many/pfx/lib$i/lib$i.m2lib"
+  printf 'DEFINITION MODULE Q%s [NOIMPLEMENTATION];\nTYPE T = INTEGER;\nEND Q%s.\n' $i $i >"$many/pfx/lib$i/Q$i.def"
   largs="$largs -l lib$i"; i=$((i+1))
 done
 printf 'MODULE mmain;\nFROM Q20 IMPORT T;\nVAR x: T;\nBEGIN\n  x := 1\nEND mmain.\n' >"$many/mmain.mod"
 if ./arinm2c -L "$many/pfx" $largs -M "$many/mmain.mod" -o "$many/Makefile" 2>"$many/err" && grep -q -- "-llib20" "$many/Makefile"; then
   echo "ok   lib/20 libraries"
 else echo "FAIL lib/20 libraries: $(cat "$many/err")"; fail=$((fail+1)); fi
+# a module that is not declared [NOIMPLEMENTATION] needs a .mod or a .c
+n=$((n+1)); ni="$tmp/noimp"; mkdir "$ni"
+printf 'DEFINITION MODULE Gone;\nTYPE T = INTEGER;\nEND Gone.\n' >"$ni/Gone.def"
+printf 'MODULE gmain;\nFROM Gone IMPORT T;\nVAR x: T;\nBEGIN\n  x := 1\nEND gmain.\n' >"$ni/gmain.mod"
+if ./arinm2c -M "$ni/gmain.mod" -o "$ni/Makefile" 2>"$ni/err"; then
+  echo "FAIL make/no implementation: accepted"; fail=$((fail+1))
+elif grep -qF "has no implementation" "$ni/err"; then echo "ok   make/no implementation (rejected)"
+else echo "FAIL make/no implementation: $(cat "$ni/err")"; fail=$((fail+1)); fi
 # -R goes into the Makefile of -M
 n=$((n+1))
 if ./arinm2c -R -I tests/lib -M tests/m10.mod -o "$tmp/r.mk" && grep -q '^M2FLAGS =.* -R$' "$tmp/r.mk"; then

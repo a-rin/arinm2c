@@ -110,10 +110,10 @@ void def_md5(const char *text, char out[33])
    the symbol X__def_<md5>, only the implementation defines it (the module
    defines M2_IMPLEMENTS_X before it includes the header), so the link of
    objects made with two different versions of the definition module fails */
-static void version_check(const char *name, const char *md5)
+static void version_check(const char *name, const char *md5, int noimpl)
 {
     emit("#define %s_DEF_MD5 \"%s\"", name, md5);
-    if (!findfile(name, ".mod") && !findfile(name, ".c"))
+    if (noimpl && !findfile(name, ".c"))
         return;
     emit("#ifdef M2_IMPLEMENTS_%s", name);
     emit("const char %s__def_%s = 0;", name, md5);
@@ -143,6 +143,9 @@ static void restore(Saved *v)
     locals = v->locals; modname = v->modname; curproc = v->curproc;
     fwds = v->fwds;
 }
+
+/* the module whose definition module is being loaded */
+static Module *loading_def;
 
 /* the definition module name is read (once) and its declarations are known */
 Module *load_module(const char *name)
@@ -183,9 +186,13 @@ Module *load_module(const char *name)
     next();
     m = calloc(1, sizeof *m);
     m->name = (char *)name;
-    m->hasimpl = findfile(name, ".mod") != NULL;
     memcpy(m->md5, md5, sizeof md5);
-    def_module(name, 0);
+    {
+        Module *outer = loading_def;
+        loading_def = m;
+        m->noimpl = def_module(name, 0);
+        loading_def = outer;
+    }
     m->syms = globals;
     m->next = mods;
     mods = m;
@@ -194,10 +201,33 @@ Module *load_module(const char *name)
     return m;
 }
 
+/* the body of md has to run: first those of the modules that its definition
+   module imports (also when md has no implementation module) */
+static void need_init(Module *md)
+{
+    int i;
+    for (i = 0; i < md->ndeps; i++)
+        need_init(md->deps[i]);
+    if (md->noimpl)
+        return;
+    for (i = 0; i < ninit; i++)
+        if (initlist[i] == md)
+            return;
+    initlist = grow(initlist, ninit, sizeof *initlist);
+    initlist[ninit++] = md;
+}
+
 void use_module(Module *md)
 {
     int i;
-    if (quiet || md->builtin)
+    if (md->builtin)
+        return;
+    if (loading_def && indef) {
+        loading_def->deps = grow(loading_def->deps, loading_def->ndeps,
+                                 sizeof *loading_def->deps);
+        loading_def->deps[loading_def->ndeps++] = md;
+    }
+    if (quiet)
         return;
     for (i = 0; i < nincluded; i++)
         if (!strcmp(included[i], md->name))
@@ -205,10 +235,8 @@ void use_module(Module *md)
     included = grow(included, nincluded, sizeof *included);
     included[nincluded++] = md->name;
     emit("#include \"%s.h\"", md->name);
-    if (!indef && md->hasimpl) {
-        initlist = grow(initlist, ninit, sizeof *initlist);
-        initlist[ninit++] = md;
-    }
+    if (!indef)
+        need_init(md);
 }
 
 /* FROM m IMPORT x: the name x is known without the module name */
@@ -339,15 +367,29 @@ static void std_includes(void)
     emit("}");
 }
 
-void def_module(const char *expected, int header)
+int def_module(const char *expected, int header)
 {
     char *name;
+    int noimpl = 0;
     expect("DEFINITION");
     expect("MODULE");
     name = ident();
     check_filename(name);
     if (expected && strcmp(expected, name))
         die("the file defines module %s, not %s", name, expected);
+    /* not in PIM4, where definition and implementation modules exist in pairs:
+       a module that has no implementation module says so, and then nobody calls
+       its X_init. Without it X_init is always called */
+    if (accept("[")) {
+        if (tok.k != T_ID || strcmp(tok.s, "NOIMPLEMENTATION"))
+            die("NOIMPLEMENTATION expected");
+        next();
+        expect("]");
+        noimpl = 1;
+        if (findfile(name, ".mod"))
+            die("the module %s is declared [NOIMPLEMENTATION], but there is %s.mod",
+                name, name);
+    }
     expect(";");
     modname = name;
     indef = 1;
@@ -358,7 +400,7 @@ void def_module(const char *expected, int header)
         {
             char md5[33];
             def_md5(src, md5);
-            version_check(name, md5);
+            version_check(name, md5, noimpl);
         }
     }
     import_list();
@@ -368,11 +410,12 @@ void def_module(const char *expected, int header)
         die("the definition module end name does not match '%s'", name);
     expect(".");
     if (header) {
-        if (findfile(name, ".mod"))
+        if (!noimpl)
             emit("void %s_init(void);", name);
         emit("#endif");
     }
     indef = 0;
+    return noimpl;
 }
 
 /* the versions of all the definition modules that were read (the imported
@@ -418,6 +461,11 @@ void impl_module(void)
     std_includes();
     emit("#define M2_IMPLEMENTS_%s", modname);
     emit("#include \"%s.h\"", modname);
+    {
+        int i;
+        for (i = 0; i < m->ndeps; i++)
+            need_init(m->deps[i]);
+    }
     import_list();
     for (s = globals; s; s = s->next)
         if (s->k == S_VAR && s->exported)
