@@ -738,8 +738,9 @@ static Expr factor(void)
             if (!isreal(a.t) && (!isint(a.t) || (a.t->k == K_INT && !a.t->sign)))
                 die("ABS: a signed number expected");
             e.t = a.t;
-            e.c = fmt("((%s)((%s) < 0 ? -(%s) : (%s)))", a.t->cname, a.c, a.c,
-                      a.c);
+            /* a function, so that the argument is evaluated once */
+            e.c = fmt("((%s)%s(%s))", a.t->cname,
+                      isreal(a.t) ? "m2_absr" : "m2_absi", a.c);
             return e;
         }
         at_name(), die("'%s' is not declared", n);
