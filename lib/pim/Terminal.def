@@ -1,0 +1,18 @@
+DEFINITION MODULE Terminal [NOIMPLEMENTATION];
+(* The Terminal of PIM, written in C: Terminal.c.  It uses the standard input
+   and output, also while InOut reads or writes a file. *)
+
+(* the next character; 0C at the end of the input.  A terminal gives the
+   characters of a line when the line is ended *)
+PROCEDURE Read(VAR ch: CHAR);
+
+(* as Read, but does not wait: 0C when no character is there *)
+PROCEDURE BusyRead(VAR ch: CHAR);
+
+PROCEDURE ReadAgain;   (* the next Read gives the last character again *)
+
+PROCEDURE Write(ch: CHAR);
+PROCEDURE WriteLn;
+PROCEDURE WriteString(s: ARRAY OF CHAR);   (* up to the first 0C *)
+
+END Terminal.

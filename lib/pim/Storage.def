@@ -1,0 +1,12 @@
+DEFINITION MODULE Storage [NOIMPLEMENTATION];
+(* The Storage of PIM, written in C: Storage.c.  NEW and DISPOSE are built into
+   arinm2c and do not use it; a program may still import these names. *)
+
+FROM SYSTEM IMPORT ADDRESS;
+
+(* size bytes, all 0; a run time error when there is no memory *)
+PROCEDURE ALLOCATE(VAR a: ADDRESS; size: CARDINAL);
+
+PROCEDURE DEALLOCATE(VAR a: ADDRESS; size: CARDINAL);   (* a := NIL *)
+
+END Storage.

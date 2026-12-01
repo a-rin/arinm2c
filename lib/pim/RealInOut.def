@@ -1,0 +1,19 @@
+DEFINITION MODULE RealInOut [NOIMPLEMENTATION];
+(* The RealInOut of PIM, written in C: RealInOut.c.  It reads and writes the
+   current input and output of InOut. *)
+
+IMPORT InOut;
+
+VAR Done: BOOLEAN;   (* the last ReadReal *)
+
+(* read a string as InOut.ReadString;
+   ['+'|'-'] digit {digit} ['.' digit {digit}] ['E' ['+'|'-'] digit {digit}]
+   x is not changed when Done = FALSE *)
+PROCEDURE ReadReal(VAR x: REAL);
+
+(* as 1.234567E+00, with at least n characters, blanks before the number *)
+PROCEDURE WriteReal(x: REAL; n: CARDINAL);
+
+PROCEDURE WriteRealOct(x: REAL);   (* the 64 bits of x in octal *)
+
+END RealInOut.

@@ -233,6 +233,14 @@ if lstep pim-M "$root/arinm2c" -I "$root/lib/pim" -M "$root/lib/pim/pim.m2lib" -
    cmp -s "$pim/use/got" tests/pim/pim.out; then
   echo "ok   lib/pim (InOut)"
 else echo "FAIL lib/pim:"; diff tests/pim/pim.out "$pim/use/got"; fail=$((fail+1)); fi
+# the other modules of lib/pim; the last statement is a run time error
+n=$((n+1)); mkdir "$pim/use2"
+if lstep pim2-M "$root/arinm2c" -L "$pim/pfx/lib/m2" -l pim -M "$root/tests/pim/pim2.mod" -o "$pim/use2/Makefile" &&
+   lstep pim2-make lmake "$pim/use2" &&
+   ! (cd "$pim/use2" && ./pim2 <"$root/tests/pim/pim2.in" >got 2>err) &&
+   cmp -s "$pim/use2/got" tests/pim/pim2.out && grep -q "does not fit" "$pim/use2/err"; then
+  echo "ok   lib/pim (RealInOut, MathLib0, Storage, Terminal)"
+else echo "FAIL lib/pim2:"; diff tests/pim/pim2.out "$pim/use2/got"; fail=$((fail+1)); fi
 # #line: the C text of a statement has the line of the statement in line.mod
 n=$((n+1))
 lineof() {  # lineof TEXT: the line that the C compiler gives to TEXT

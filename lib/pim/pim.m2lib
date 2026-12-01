@@ -1,2 +1,7 @@
-library pim           # the library modules of PIM
-module InOut          # InOut.def [NOIMPLEMENTATION] and InOut.c
+library pim           # the library modules of PIM: NAME.def and NAME.c
+module InOut
+module RealInOut
+module MathLib0
+module Storage
+module Terminal
+link m                # MathLib0 needs the C math library

@@ -225,9 +225,9 @@ not part of Modula-2; they are there so that a test needs no library.
 
 ## The library pim
 
-`lib/pim` has the library modules of the book (PIM), written in C. Only `InOut`
-is there now (`lib/pim/InOut.def` says what each procedure does). Build and
-install it once, then use it with `-l pim`:
+`lib/pim` has library modules of the book (PIM), written in C: `InOut`,
+`RealInOut`, `MathLib0`, `Storage` and `Terminal` (each `lib/pim/NAME.def` says
+what the procedures do). Build and install it once, then use it with `-l pim`:
 
 ```
 mkdir build && cd build

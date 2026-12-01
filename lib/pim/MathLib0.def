@@ -1,0 +1,15 @@
+DEFINITION MODULE MathLib0 [NOIMPLEMENTATION];
+(* The MathLib0 of PIM, written in C: MathLib0.c.  An argument outside the
+   domain (sqrt(-1.0), ln(0.0)) gives a NaN or an infinity, as in C. *)
+
+PROCEDURE sqrt(x: REAL): REAL;
+PROCEDURE exp(x: REAL): REAL;
+PROCEDURE ln(x: REAL): REAL;
+PROCEDURE sin(x: REAL): REAL;
+PROCEDURE cos(x: REAL): REAL;
+PROCEDURE arctan(x: REAL): REAL;
+PROCEDURE real(x: INTEGER): REAL;
+(* the largest INTEGER that is not above x; a run time error if none fits *)
+PROCEDURE entier(x: REAL): INTEGER;
+
+END MathLib0.
