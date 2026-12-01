@@ -122,6 +122,8 @@ A variable of a module is `Module_name` (`target variable Main_x`).
 * Types: integers, `SHORTREAL`, `REAL` and `LONGREAL`, `BOOLEAN`, `CHAR`, enumerations,
   subranges, `SET OF`, `POINTER`, `RECORD` (with variants), `ARRAY` (also open
   arrays, up to three dimensions), procedure types.
+* A string can be assigned (also as a value parameter and in `RETURN`) to an
+  `ARRAY OF CHAR` that is at least as long; `0C` follows a shorter string.
 * Procedures may be nested. C has no nested functions: a procedure that has
   nested procedures keeps its variables in a struct (a frame), and the C
   function of a nested procedure gets a pointer to the frame of the procedure

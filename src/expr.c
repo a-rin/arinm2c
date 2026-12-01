@@ -45,6 +45,12 @@ long long cval(Expr *e)
 /* where an argument is passed: added to the messages of check_assign */
 static const char *where = "";
 
+/* a string constant (one character is also a CHAR) */
+static int isstring(Expr *e)
+{
+    return e->t->k == K_STR || (e->t->k == K_CHAR && e->sraw);
+}
+
 /* the left value or constant e can be assigned to a variable of type dst */
 void check_assign(Type *dst, Expr *e, const char *what)
 {
@@ -81,8 +87,16 @@ void check_assign(Type *dst, Expr *e, const char *what)
         ok = s->k == K_NIL ||
              (s->k == K_PROC && (s == dst || sig_equal(s->sig, dst->sig)));
         break;
-    case K_REC:
-    case K_ARR: ok = s == dst; break;
+    case K_REC: ok = s == dst; break;
+    case K_ARR:
+        /* PIM4: a string of n1 characters can be assigned to an array of
+           n2 >= n1 characters; 0C follows a shorter one */
+        ok = s == dst || (dst->base == t_char && isstring(e));
+        if (ok && s != dst &&
+            (long long)strlen(e->sraw) > dst->hi - dst->lo + 1)
+            die("a string of %d characters does not fit in %lld%s",
+                (int)strlen(e->sraw), dst->hi - dst->lo + 1, where);
+        break;
     default: break;
     }
     if (!ok)
@@ -107,6 +121,9 @@ char *sub_check(Type *t, const char *v)
 /* an expression of integer type converted to type t (C text) */
 char *conv(Type *dst, Expr *e)
 {
+    /* the C initializer fills the rest of the array with 0 */
+    if (dst->k == K_ARR && isstring(e))
+        return fmt("(%s){%s}", dst->cname, cstr(e->sraw));
     /* an integer constant is checked by check_assign */
     if (range_check && dst->sub && !(dst->k == K_INT && e->isconst))
         return sub_check(dst, ordv(e->c));
@@ -494,7 +511,7 @@ static Expr factor(void)
     }
     if (tok.k == T_STR) {
         e.sraw = tok.s;
-        if (strlen(tok.s) == 1) {
+        if (strlen(tok.s) == 1 || tok.ischar) {
             e.t = t_char;
             e.c = cchar((unsigned char)tok.s[0]);
         } else {

@@ -10,6 +10,7 @@ typedef struct {
     int k;
     char *s;
     long long v;
+    int ischar;         /* T_STR written as nC: a character, also 0C */
     int line;
     int col;            /* 1 based, in bytes */
     int indent;         /* the column of the first word of the line */

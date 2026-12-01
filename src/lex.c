@@ -147,6 +147,7 @@ void next(void)
             p[n - 1] = 0;
             tok.v = strtoll(p, NULL, 8);
             tok.k = T_STR;
+            tok.ischar = 1;
             tok.s = fmt("%c", (int)tok.v);
         } else {
             size_t i;
@@ -171,6 +172,7 @@ void next(void)
         pos++;
         tok.s = p;
         tok.k = T_STR;
+        tok.ischar = 0;
     } else {
         static const char *two[] = {":=", "<=", ">=", "<>", "..", 0};
         int i;
