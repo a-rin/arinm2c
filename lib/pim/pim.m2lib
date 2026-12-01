@@ -4,4 +4,5 @@ module RealInOut
 module MathLib0
 module Storage
 module Terminal
+module Strings        # not in PIM; the Strings of other systems
 link m                # MathLib0 needs the C math library

@@ -230,7 +230,8 @@ not part of Modula-2; they are there so that a test needs no library.
 ## The library pim
 
 `lib/pim` has library modules of the book (PIM), written in C: `InOut`,
-`RealInOut`, `MathLib0`, `Storage` and `Terminal` (each `lib/pim/NAME.def` says
+`RealInOut`, `MathLib0`, `Storage` and `Terminal`, and `Strings`, which is not
+in the book but in the Modula-2 systems of the time (each `lib/pim/NAME.def` says
 what the procedures do). Build and install it once, then use it with `-l pim`:
 
 ```

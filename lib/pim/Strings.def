@@ -1,0 +1,36 @@
+DEFINITION MODULE Strings [NOIMPLEMENTATION];
+(* Strings of the Modula-2 systems (Logitech and others), written in C:
+   Strings.c.  They are not in PIM.  A string is an ARRAY OF CHAR that ends
+   with 0C, or fills the array.  As in Go, a string is a sequence of bytes,
+   which is UTF-8 by habit and not by the rules of this module: Length, the
+   indexes and the lengths count bytes, and a result that is cut to fit may be
+   cut inside a UTF-8 character (as s[:n] is in Go).  CompareStr compares the
+   bytes, which is the order of the character codes in UTF-8.  The result ends
+   with 0C when there is room for it, and may be the same variable as a
+   source.  An index counts from 0; one that is too large is the end of the
+   string. *)
+
+PROCEDURE Length(s: ARRAY OF CHAR): CARDINAL;
+
+(* dest := source *)
+PROCEDURE Assign(source: ARRAY OF CHAR; VAR dest: ARRAY OF CHAR);
+
+(* result := s1 followed by s2 *)
+PROCEDURE Concat(s1, s2: ARRAY OF CHAR; VAR result: ARRAY OF CHAR);
+
+(* put sub into str, so that it starts at index inx *)
+PROCEDURE Insert(sub: ARRAY OF CHAR; VAR str: ARRAY OF CHAR; inx: CARDINAL);
+
+(* take len characters out of str, from index inx *)
+PROCEDURE Delete(VAR str: ARRAY OF CHAR; inx, len: CARDINAL);
+
+(* the index of the first pattern in s; Length(s) when there is none *)
+PROCEDURE Pos(pattern, s: ARRAY OF CHAR): CARDINAL;
+
+(* result := len characters of str, from index inx *)
+PROCEDURE Copy(str: ARRAY OF CHAR; inx, len: CARDINAL; VAR result: ARRAY OF CHAR);
+
+(* -1, 0 or 1: s1 is before, equal to, or after s2 *)
+PROCEDURE CompareStr(s1, s2: ARRAY OF CHAR): INTEGER;
+
+END Strings.
