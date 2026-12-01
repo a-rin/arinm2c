@@ -13,6 +13,8 @@ typedef struct Lib {
     int nmods;
     char **req;                 /* requires NAME */
     int nreq;
+    char **links;               /* link NAME: a C library, -lNAME */
+    int nlinks;
     int abi;
 } Lib;
 
@@ -21,7 +23,7 @@ extern int nlibdirs;
 extern Lib **libs;              /* the libraries in use, in the order of the link */
 extern int nlibs;
 
-/* read a NAME.m2lib (the lines: library, abi, module, uses, requires) */
+/* read a NAME.m2lib (the lines: library, abi, module, uses, requires, link) */
 Lib *lib_parse(const char *path);
 
 /* -l NAME: find the library in the -L directories, add its directory to the

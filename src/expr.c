@@ -245,10 +245,13 @@ Expr call_with(Proc *p, const char *cfunc, const char *name,
                     args = fmt("%s%s%s", args, i ? ", " : "",
                                open_arg(p->p[i].t, &a, name));
                 } else if (p->p[i].isvar) {
-                    if (!a.lvalue || a.t != p->p[i].t)
+                    /* PIM4: ADDRESS is compatible with all pointer types */
+                    int anyptr = p->p[i].t->isaddr && a.t->k == K_PTR;
+                    if (!a.lvalue || (a.t != p->p[i].t && !anyptr))
                         die("argument %d of '%s' must be a variable of type %s",
                             i + 1, name, tname(p->p[i].t));
-                    args = fmt("%s%s&%s", args, i ? ", " : "", a.c);
+                    args = fmt("%s%s%s&%s", args, i ? ", " : "",
+                               a.t != p->p[i].t ? "(void **)" : "", a.c);
                 } else {
                     where = fmt(" (argument %d of '%s')", i + 1, name);
                     check_assign(p->p[i].t, &a, "pass");

@@ -48,6 +48,9 @@ Lib *lib_parse(const char *path)
         } else if (!strcmp(kw, "requires")) {
             L->req = grow(L->req, L->nreq, sizeof *L->req);
             L->req[L->nreq++] = fmt("%s", a);
+        } else if (!strcmp(kw, "link")) {
+            L->links = grow(L->links, L->nlinks, sizeof *L->links);
+            L->links[L->nlinks++] = fmt("%s", a);
         } else if (strcmp(kw, "uses"))
             die("%s: unknown line '%s'", path, kw);
     }

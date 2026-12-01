@@ -331,6 +331,8 @@ int deps_main(void)
     for (i = 0; i < nlibs; i++) {
         incs = fmt("%s -I %s", incs, libs[i]->dir);
         ldlibs = fmt("%s -L %s -l%s", ldlibs, libs[i]->dir, libs[i]->name);
+        for (int j = 0; j < libs[i]->nlinks; j++)
+            ldlibs = fmt("%s -l%s", ldlibs, libs[i]->links[j]);
         mfiles = fmt("%s %s", mfiles, libs[i]->mpath);
     }
     if (range_check)
@@ -476,6 +478,8 @@ int manifest_main(void)
     }
     for (i = 0; i < L->nreq; i++)
         fprintf(out, "requires %s\n", L->req[i]);
+    for (i = 0; i < L->nlinks; i++)
+        fprintf(out, "link %s\n", L->links[i]);
     return 0;
 }
 
