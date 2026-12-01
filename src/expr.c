@@ -496,6 +496,32 @@ static Expr extreme(Type *t, int max)
     return e;
 }
 
+/* (x) of SIZE, SIZEOF and TSIZE (typeonly): the size in bytes */
+static Expr size_of(const char *who, int typeonly)
+{
+    Expr a, e;
+    char *c;
+    memset(&e, 0, sizeof e);
+    expect("(");
+    a = expr();
+    expect(")");
+    if (typeonly && !a.istype)
+        die("%s needs the name of a type", who);
+    if (!a.istype && a.t->k == K_STR)
+        die("%s of a string constant", who);
+    if (!a.istype && a.t->k == K_OPEN) {
+        /* the C of a VAR open array is a pointer: count the elements */
+        int k, n = open_dims(a.t);
+        c = fmt("(int64_t)sizeof(%s)", open_leaf(a.t)->cname);
+        for (k = 0; k < n; k++)
+            c = fmt("%s * ((int64_t)(%s) + 1)", c, a.highs[k]);
+    } else
+        c = fmt("(int64_t)sizeof(%s)", a.istype ? a.t->cname : a.c);
+    e.t = t_z;
+    e.c = fmt("(%s)", c);
+    return e;
+}
+
 static Expr factor(void)
 {
     Expr e;
@@ -549,6 +575,8 @@ static Expr factor(void)
         if (with_field(n, &w))
             return finish_call(designator_tail(w), n);
         s = resolve(find(n));
+        if (s && s->k == S_PROC && !s->proc && !strcmp(s->name, "TSIZE"))
+            return size_of("TSIZE", 1);
         if (s && s->k == S_PROC && !s->proc) {
             Expr a;
             expect("(");
@@ -600,17 +628,8 @@ static Expr factor(void)
                 die("%s needs the name of a type", n);
             return extreme(a.t, n[1] == 'A');
         }
-        if (!strcmp(n, "SIZEOF")) {
-            Expr a;
-            expect("(");
-            a = expr();
-            expect(")");
-            e.t = t_z;
-            e.c = fmt("((int64_t)sizeof(%s))", a.istype ? a.t->cname : a.c);
-            if (!a.istype && a.t->k == K_STR)
-                die("SIZEOF of a string constant");
-            return e;
-        }
+        if (!strcmp(n, "SIZE") || !strcmp(n, "SIZEOF"))
+            return size_of(n, 0);
         if (!strcmp(n, "VAL")) {
             Expr a, b;
             expect("(");

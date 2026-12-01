@@ -153,16 +153,16 @@ void init_predef(void)
     {
         /* the module SYSTEM is built in */
         Module *m = calloc(1, sizeof *m);
-        const char *names[3] = {"BYTE", "ADDRESS", "ADR"};
-        SKind kinds[3] = {S_TYPE, S_TYPE, S_PROC};
-        Type *types[3];
+        const char *names[4] = {"BYTE", "ADDRESS", "ADR", "TSIZE"};
+        SKind kinds[4] = {S_TYPE, S_TYPE, S_PROC, S_PROC};
+        Type *types[4];
         int i;
         types[0] = t_byte;
         types[1] = t_addr;
-        types[2] = NULL;
+        types[2] = types[3] = NULL;
         m->name = "SYSTEM";
         m->builtin = 1;
-        for (i = 0; i < 3; i++) {
+        for (i = 0; i < 4; i++) {
             Sym *sy = calloc(1, sizeof *sy);
             sy->name = (char *)names[i];
             sy->k = kinds[i];

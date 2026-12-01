@@ -1,0 +1,6 @@
+MODULE sizevar;
+FROM SYSTEM IMPORT TSIZE;
+VAR n: CARDINAL;
+BEGIN
+  n := TSIZE(n)
+END sizevar.

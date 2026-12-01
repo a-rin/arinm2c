@@ -1,5 +1,5 @@
 MODULE pim2;
-FROM SYSTEM IMPORT ADDRESS;
+FROM SYSTEM IMPORT ADDRESS, TSIZE;
 FROM Storage IMPORT ALLOCATE, DEALLOCATE;
 FROM InOut IMPORT WriteString, WriteLn, WriteInt, OpenOutput, CloseOutput, Done,
   OpenInput, CloseInput, Read;
@@ -18,9 +18,9 @@ END Flag;
 BEGIN
   (* Storage: NEW, and the procedures with a pointer and an ADDRESS *)
   NEW(p); p^.v := 1;
-  ALLOCATE(q, SIZEOF(Node)); q^.v := 2; q^.next := p;
+  ALLOCATE(q, TSIZE(Node)); q^.v := 2; q^.next := p;
   WriteInt(q^.v, 0); WriteInt(q^.next^.v, 2); WriteLn;
-  DEALLOCATE(q, SIZEOF(Node)); DISPOSE(p);
+  DEALLOCATE(q, SIZE(q^)); DISPOSE(p);
   IF q = NIL THEN WriteString("nil"); WriteLn END;
   ALLOCATE(a, 16); DEALLOCATE(a, 16);
   (* RealInOut: 3.5 -2 1.25E+2 12. abc *)

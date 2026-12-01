@@ -129,7 +129,8 @@ A variable of a module is `Module_name` (`target variable Main_x`).
   nested procedures keeps its variables in a struct (a frame), and the C
   function of a nested procedure gets a pointer to the frame of the procedure
   around it. A nested procedure cannot be used as a value.
-* `SYSTEM`: `BYTE`, `ADDRESS`, `ADR`. `ARRAY OF BYTE` accepts a variable of any
+* `SIZE` (also `SIZEOF`) of a type or a variable, in bytes.
+* `SYSTEM`: `BYTE`, `ADDRESS`, `ADR`, `TSIZE` (of a type). `ARRAY OF BYTE` accepts a variable of any
   type.
 
 ### Integer types
