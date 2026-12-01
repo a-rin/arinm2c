@@ -124,6 +124,9 @@ A variable of a module is `Module_name` (`target variable Main_x`).
   arrays, up to three dimensions), procedure types.
 * A string can be assigned (also as a value parameter and in `RETURN`) to an
   `ARRAY OF CHAR` that is at least as long; `0C` follows a shorter string.
+* A record may hold a pointer to itself, as in Pascal: `TYPE Node = RECORD
+  next: POINTER TO Node END`. (Every `POINTER TO Node` that is written is a type
+  of its own.)
 * A `VAR` parameter of type `ADDRESS` accepts a variable of any pointer type.
 * Procedures may be nested. C has no nested functions: a procedure that has
   nested procedures keeps its variables in a struct (a frame), and the C

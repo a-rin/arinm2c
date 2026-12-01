@@ -12,6 +12,11 @@ Fwd *fwds;
 
 static void field_list(Type *t, Field ***tail);
 
+/* the record of the TYPE declaration that is being read: its fields may be
+   pointers to it, as in Pascal */
+static const char *self_name;
+static Type *self_type;
+
 /* The lines of the struct that is being read.  The type of a field can need
    a typedef of its own, which C does not allow inside a struct: the typedefs
    are written at once, the lines of the struct when all fields have been read. */
@@ -115,6 +120,8 @@ static Type *record_type(const char *name)
     Fwd **fp;
     char *outer, *line, *end;
     int outer_depth;
+    const char *outer_name = self_name;
+    Type *outer_type = self_type;
     char *cn = name ? fmt("%s_%s", modname, name) : autoname();
     t = NULL;
     for (fp = &fwds; *fp; fp = &(*fp)->next)
@@ -129,6 +136,10 @@ static Type *record_type(const char *name)
     }
     t->k = K_REC;
     tail = &t->fields;
+    if (name) {
+        self_name = name;
+        self_type = t;
+    }
     outer = body;
     outer_depth = depth;
     body = "";
@@ -143,6 +154,8 @@ static Type *record_type(const char *name)
     emit_t("};");
     body = outer;
     depth = outer_depth;
+    self_name = outer_name;
+    self_type = outer_type;
     if (!t->fields)
         die("an empty record is not supported");
     return t;
@@ -197,7 +210,10 @@ Type *pointer_target(void)
     if (tok.k == T_ID) {
         char *n = tok.s;
         Sym *s = find(n);
-        if (s) {
+        if (self_name && !strcmp(self_name, n)) {
+            next();
+            b = self_type;
+        } else if (s) {
             b = type_(NULL);
         } else {
             Fwd *f;
