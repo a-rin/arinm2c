@@ -143,12 +143,21 @@ void next(void)
             pos++;
             tok.v = strtoll(p, NULL, 16);
             tok.k = T_NUM;
-        } else if (last == 'C' && n > 1) {
+        } else if ((last == 'B' || last == 'C') && n > 1) {
+            /* octal: nB is a number, nC the character with that code */
             p[n - 1] = 0;
+            if (strspn(p, "01234567") != n - 1)
+                die("bad number");
             tok.v = strtoll(p, NULL, 8);
-            tok.k = T_STR;
-            tok.ischar = 1;
-            tok.s = fmt("%c", (int)tok.v);
+            if (last == 'B')
+                tok.k = T_NUM;
+            else {
+                if (tok.v > 255)
+                    die("bad number");
+                tok.k = T_STR;
+                tok.ischar = 1;
+                tok.s = fmt("%c", (int)tok.v);
+            }
         } else {
             size_t i;
             for (i = 0; i < n; i++)
