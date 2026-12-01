@@ -362,6 +362,9 @@ static void std_includes(void)
     emit("    m2_fail(file, line, \"out of memory\");");
     emit("  return p;");
     emit("}");
+    /* PIM4 defines CAP for letters only; other characters are kept */
+    emit("M2_UNUSED static inline unsigned char m2_cap(unsigned char c)");
+    emit("{ return c >= 'a' && c <= 'z' ? (unsigned char)(c - 'a' + 'A') : c; }");
     emit("M2_UNUSED static inline uint64_t m2_bit(int64_t i) { return (uint64_t)1 << i; }");
     emit("M2_UNUSED static inline uint64_t m2_range(int64_t a, int64_t b)");
     emit("{");

@@ -709,6 +709,16 @@ static Expr factor(void)
             e.c = fmt("((unsigned char)(%s))", a.c);
             return e;
         }
+        if (!strcmp(n, "CAP")) {
+            Expr a;
+            expect("(");
+            a = expr();
+            expect(")");
+            check_assign(t_char, &a, "pass");
+            e.t = t_char;
+            e.c = fmt("m2_cap(%s)", conv(t_char, &a));
+            return e;
+        }
         if (!strcmp(n, "ODD")) {
             Expr a;
             expect("(");
