@@ -1,0 +1,7 @@
+MODULE openprocbad;
+VAR p: PROCEDURE(ARRAY OF CHAR);
+PROCEDURE Q(s: ARRAY OF INTEGER);
+BEGIN END Q;
+BEGIN
+  p := Q
+END openprocbad.

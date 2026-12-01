@@ -49,6 +49,9 @@ Type *rarith(Type *a, Type *b);
 
 /* ARRAY OF ARRAY OF T: the number of dimensions, and T */
 int open_dims(Type *t);
+/* the types of two formal parameters are the same: every ARRAY OF T that is
+   written is a type of its own, so the dimensions and T are compared */
+int same_formal(Type *a, Type *b);
 Type *open_leaf(Type *t);
 /* the C text of the name of the high bound of dimension k of the parameter c */
 char *high_name(const char *c, int k);

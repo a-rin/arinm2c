@@ -57,6 +57,13 @@ Type *arith(Type *a, Type *b)
     return H(a);
 }
 
+int same_formal(Type *a, Type *b)
+{
+    for (; a->k == K_OPEN && b->k == K_OPEN; a = a->base)
+        b = b->base;
+    return a == b;
+}
+
 int open_dims(Type *t)
 {
     int n = 0;

@@ -1,0 +1,30 @@
+IMPLEMENTATION MODULE Open;
+
+PROCEDURE Len(s: ARRAY OF CHAR): CARDINAL;
+VAR n: CARDINAL;
+BEGIN
+  n := 0;
+  WHILE (n <= HIGH(s)) AND (s[n] # 0C) DO INC(n) END;
+  RETURN n
+END Len;
+
+PROCEDURE Fill(VAR s: ARRAY OF CHAR; c: CHAR);
+VAR i: CARDINAL;
+BEGIN
+  FOR i := 0 TO HIGH(s) DO s[i] := c END
+END Fill;
+
+PROCEDURE Sum(m: ARRAY OF ARRAY OF INTEGER): INTEGER;
+VAR i, j: CARDINAL; s: INTEGER;
+BEGIN
+  s := 0;
+  FOR i := 0 TO HIGH(m) DO
+    FOR j := 0 TO HIGH(m[0]) DO s := s + m[i][j] END
+  END;
+  RETURN s
+END Sum;
+
+PROCEDURE Apply(p: Show; s: ARRAY OF CHAR);
+BEGIN p(s) END Apply;
+
+END Open.

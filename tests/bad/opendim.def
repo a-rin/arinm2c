@@ -1,0 +1,3 @@
+DEFINITION MODULE opendim;
+PROCEDURE P(s: ARRAY OF CHAR);
+END opendim.

@@ -253,7 +253,7 @@ static void proc_decl(void)
     if (reuse) {
         int bad = old->n != p->n || old->ret != p->ret;
         for (i = 0; !bad && i < p->n; i++)
-            bad = old->p[i].t != p->p[i].t || old->p[i].isvar != p->p[i].isvar;
+            bad = !same_formal(old->p[i].t, p->p[i].t) || old->p[i].isvar != p->p[i].isvar;
         if (bad)
             die("procedure '%s' does not match the definition module", n);
         s->defined = 1;

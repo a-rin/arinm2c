@@ -12,6 +12,17 @@ Fwd *fwds;
 
 static void field_list(Type *t, Field ***tail);
 
+/* The lines of the struct that is being read.  The type of a field can need
+   a typedef of its own, which C does not allow inside a struct: the typedefs
+   are written at once, the lines of the struct when all fields have been read. */
+static char *body;
+static int depth;
+
+static void member(const char *line)
+{
+    body = fmt("%s%*s%s\n", body, depth * 2, "", line);
+}
+
 /* CASE [tag:] type OF labels: fields | ... ELSE fields END */
 static void variant_part(Type *t, Field ***tail)
 {
@@ -34,11 +45,11 @@ static void variant_part(Type *t, Field ***tail)
         fl->t = tt;
         **tail = fl;
         *tail = &fl->next;
-        emit_t("%s f_%s;", tt->cname, tag);
+        member(fmt("%s f_%s;", tt->cname, tag));
     }
     expect("OF");
-    emit_t("union {");
-    ind++;
+    member("union {");
+    depth++;
     for (;;) {
         Field **before;
         if (accept("|"))
@@ -53,17 +64,17 @@ static void variant_part(Type *t, Field ***tail)
             } while (accept(","));
             expect(":");
         }
-        emit_t("struct {");
-        ind++;
+        member("struct {");
+        depth++;
         before = *tail;
         field_list(t, tail);
         if (*tail == before)
-            emit_t("char _empty;");
-        ind--;
-        emit_t("};");
+            member("char _empty;");
+        depth--;
+        member("};");
     }
-    ind--;
-    emit_t("};");
+    depth--;
+    member("};");
     expect("END");
 }
 
@@ -92,7 +103,7 @@ static void field_list(Type *t, Field ***tail)
             fl->t = ft;
             **tail = fl;
             *tail = &fl->next;
-            emit_t("%s f_%s;", ft->cname, names[i]);
+            member(fmt("%s f_%s;", ft->cname, names[i]));
         }
     }
 }
@@ -102,6 +113,8 @@ static Type *record_type(const char *name)
     Type *t;
     Field **tail;
     Fwd **fp;
+    char *outer, *line, *end;
+    int outer_depth;
     char *cn = name ? fmt("%s_%s", modname, name) : autoname();
     t = NULL;
     for (fp = &fwds; *fp; fp = &(*fp)->next)
@@ -116,12 +129,20 @@ static Type *record_type(const char *name)
     }
     t->k = K_REC;
     tail = &t->fields;
-    emit_t("struct %s {", cn);
-    ind++;
+    outer = body;
+    outer_depth = depth;
+    body = "";
+    depth = 1;
     field_list(t, &tail);
     expect("END");
-    ind--;
+    emit_t("struct %s {", cn);
+    for (line = body; *line; line = end + 1) {
+        end = strchr(line, '\n');
+        emit_t("%.*s", (int)(end - line), line);
+    }
     emit_t("};");
+    body = outer;
+    depth = outer_depth;
     if (!t->fields)
         die("an empty record is not supported");
     return t;

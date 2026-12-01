@@ -27,7 +27,7 @@ static int sig_equal(Proc *a, Proc *b)
     if (a->n != b->n || a->ret != b->ret)
         return 0;
     for (i = 0; i < a->n; i++)
-        if (a->p[i].t != b->p[i].t || a->p[i].isvar != b->p[i].isvar)
+        if (!same_formal(a->p[i].t, b->p[i].t) || a->p[i].isvar != b->p[i].isvar)
             return 0;
     return 1;
 }
