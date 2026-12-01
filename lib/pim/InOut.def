@@ -1,0 +1,37 @@
+DEFINITION MODULE InOut [NOIMPLEMENTATION];
+(* The InOut of N. Wirth, "Programming in Modula-2" (PIM), written in C:
+   InOut.c.  Input and output are the standard streams, or files. *)
+
+CONST EOL = 12C;
+
+VAR Done: BOOLEAN;   (* the last Open..., Read, ReadInt, ReadCard, Close... *)
+    termCH: CHAR;    (* the character that ended ReadString, ReadInt, ReadCard *)
+
+(* ask for a file name (on standard error, read from standard input); a name
+   that ends with "." gets defext appended *)
+PROCEDURE OpenInput(defext: ARRAY OF CHAR);
+PROCEDURE OpenOutput(defext: ARRAY OF CHAR);
+PROCEDURE CloseInput;    (* back to standard input *)
+PROCEDURE CloseOutput;   (* back to standard output *)
+
+PROCEDURE Read(VAR ch: CHAR);   (* Done = FALSE and ch = 0C at the end *)
+
+(* skip blanks and control characters, then read up to the next one; what does
+   not fit into s is dropped *)
+PROCEDURE ReadString(VAR s: ARRAY OF CHAR);
+
+(* read a string as ReadString; x is not changed when Done = FALSE *)
+PROCEDURE ReadInt(VAR x: INTEGER);    (* ['+'|'-'] digit {digit} *)
+PROCEDURE ReadCard(VAR x: CARDINAL);  (* digit {digit} *)
+
+PROCEDURE Write(ch: CHAR);
+PROCEDURE WriteLn;
+PROCEDURE WriteString(s: ARRAY OF CHAR);   (* up to the first 0C *)
+
+(* at least n characters, blanks before the number *)
+PROCEDURE WriteInt(x: INTEGER; n: CARDINAL);
+PROCEDURE WriteCard(x, n: CARDINAL);
+PROCEDURE WriteOct(x, n: CARDINAL);
+PROCEDURE WriteHex(x, n: CARDINAL);
+
+END InOut.

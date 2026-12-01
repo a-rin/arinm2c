@@ -223,6 +223,16 @@ n=$((n+1))
 if ./arinm2c -R -I tests/lib -M tests/m10.mod -o "$tmp/r.mk" && grep -q '^M2FLAGS =.* -R$' "$tmp/r.mk"; then
   echo "ok   make/-R"
 else echo "FAIL make/-R"; fail=$((fail+1)); fi
+# lib/pim: build, install, and use it with input from tests/pim/pim.in
+n=$((n+1)); pim="$tmp/pim"; mkdir -p "$pim/build" "$pim/use"
+if lstep pim-M "$root/arinm2c" -I "$root/lib/pim" -M "$root/lib/pim/pim.m2lib" -o "$pim/build/Makefile" &&
+   lstep pim-make lmake "$pim/build" PREFIX="$pim/pfx" install &&
+   lstep pim-use-M "$root/arinm2c" -L "$pim/pfx/lib/m2" -l pim -M "$root/tests/pim/pim.mod" -o "$pim/use/Makefile" &&
+   lstep pim-use-make lmake "$pim/use" &&
+   (cd "$pim/use" && ./pim <"$root/tests/pim/pim.in" >got 2>err) &&
+   cmp -s "$pim/use/got" tests/pim/pim.out; then
+  echo "ok   lib/pim (InOut)"
+else echo "FAIL lib/pim:"; diff tests/pim/pim.out "$pim/use/got"; fail=$((fail+1)); fi
 # #line: the C text of a statement has the line of the statement in line.mod
 n=$((n+1))
 lineof() {  # lineof TEXT: the line that the C compiler gives to TEXT

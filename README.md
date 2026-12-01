@@ -221,6 +221,24 @@ translator needs the value, as in `CONST`). An integer result is like a literal.
 `WRITE` and `WRITELN` print integers, characters, strings and booleans. They are
 not part of Modula-2; they are there so that a test needs no library.
 
+## The library pim
+
+`lib/pim` has the library modules of the book (PIM), written in C. Only `InOut`
+is there now (`lib/pim/InOut.def` says what each procedure does). Build and
+install it once, then use it with `-l pim`:
+
+```
+mkdir build && cd build
+arinm2c -I ../lib/pim -M ../lib/pim/pim.m2lib -o Makefile
+make install PREFIX=$HOME/m2            # to $HOME/m2/lib/m2/pim/
+
+arinm2c -L $HOME/m2/lib/m2 -l pim -M Hello.mod -o Makefile
+make
+```
+
+The definitions follow the `.def` files of ACK (`lang/m2/libm2`), which name the
+third edition of the book; they have not been compared with the book itself.
+
 ## Not done
 
 Modula-2 features that are not listed above, and these (all are plans, with no
