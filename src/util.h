@@ -27,6 +27,7 @@ char *fmt(const char *f, ...);
 void *grow(void *list, int n, size_t size);
 
 void emit(const char *f, ...);
+void emit_raw(const char *text);   /* text that ends with a newline */
 
 /* the line of the Modula-2 source that the following C text comes from
    (0: no more #line directives) */

@@ -1,0 +1,4 @@
+inner begin
+main 3
+main finally 3
+inner finally

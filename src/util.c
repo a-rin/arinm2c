@@ -120,6 +120,12 @@ void emit(const char *f, ...)
     fputc('\n', out);
 }
 
+void emit_raw(const char *text)
+{
+    if (!quiet)
+        fputs(text, out);
+}
+
 /* the text of a C string literal for the bytes s */
 char *cstr(const char *s)
 {

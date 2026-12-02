@@ -189,14 +189,44 @@ static void flush_procs(void)
     line_reset();
 }
 
+/* does the body that begins here have a FINALLY part?  The tokens are read,
+   then read again. ponytail: the scan counts the END of IF, CASE, WHILE, FOR,
+   LOOP and WITH; a new statement with an END must be added here. */
+static int has_finally(void)
+{
+    const char *s0 = src;
+    size_t p0 = pos;
+    int l0 = curline, el = errline, ec = errcol, il = idline, ic = idcol;
+    Tok t0 = tok;
+    int depth = 0, found = 0;
+
+    if (is("BEGIN"))
+        next();
+    for (; tok.k != T_EOF; next()) {
+        if (is("IF") || is("CASE") || is("WHILE") || is("FOR") || is("LOOP") || is("WITH")) {
+            depth++;
+        } else if (is("END")) {
+            if (!depth)
+                break;
+            depth--;
+        } else if (is("FINALLY") && !depth) {
+            found = 1;
+            break;
+        }
+    }
+    src = s0; pos = p0; curline = l0; errline = el; errcol = ec; idline = il; idcol = ic;
+    tok = t0;
+    return found;
+}
+
 static void proc_decl(void)
 {
     char *n = ident();
     Proc *p = calloc(1, sizeof *p);
     Sym *s, *sy;
     char *params = NULL, *proto, *outer_mod = modname, *body = "", *text;
-    char *fields, *init, *fr;
-    int i, reuse = 0, nested = inproc, saved_ind = ind;
+    char *fields, *init, *fr, *fin;
+    int i, reuse = 0, nested = inproc, saved_ind = ind, has_fin, saved_fin;
     int head = tok.line, tail;
     Proc *old = NULL;
     PCtx ctx, *parent = cur_p;
@@ -306,11 +336,23 @@ static void proc_decl(void)
         ps->isvarparam = p->p[i].isvar;
     }
     decls();
-    if (accept("BEGIN")) {
-        FILE *o = cap_begin();
-        stmts();
-        body = cap_end(o);
+    /* the FINALLY part is a function of its own, and gets the variables
+       through the frame */
+    has_fin = has_finally();
+    if (has_fin && !ctx.framed) {
+        ctx.framed = 1;
+        for (sy = locals; sy; sy = sy->next)
+            if (sy->k == S_VAR)
+                sy->framed = 1;
     }
+    saved_fin = proc_fin;
+    proc_fin = has_fin;
+    {
+        char *b = body_parts(&fin);
+        if (b)
+            body = b;
+    }
+    proc_fin = saved_fin;
     tail = tok.line;
     srcline = 0;
     expect("END");
@@ -322,6 +364,20 @@ static void proc_decl(void)
     fr = fmt("Fr_%s", s->cname);
     param_code(&ctx, ctx.framed, &fields, &init);
     text = fmt("%s%s {\n", linedir(head), proto);
+    if (fin) {
+        if (ndone >= 62)
+            die("procedures nested too deeply");
+        d = &done[ndone++];
+        memset(d, 0, sizeof *d);
+        d->text = fmt("static void %s_pfin(void *arg)\n{\n  struct %s *_fp = arg;\n"
+                      "%s#define _fr (*_fp)\n  (void)_fp;\n%s#undef _fr\n}\n\n",
+                      s->cname, fr,
+                      nested ? fmt("  struct Fr_%s *_up = _fp->_up;\n  (void)_up;\n",
+                                   parent->ps->cname) : "",
+                      fin);
+        body = fmt("  struct m2_term _t;\n  m2_tpush(&_t, %s_pfin, &_fr);\n%s  m2_tdone(&_t);\n",
+                   s->cname, body);
+    }
     d = &done[ndone];
     memset(d, 0, sizeof *d);
     if (ctx.framed) {
@@ -427,24 +483,41 @@ static void local_module(void)
         expect(";");
     }
     decls();
-    if (accept("BEGIN")) {
-        int savedmain = mainbody;
-        char *init = fmt("%s_init", modname);
-        if (nlmod >= 16)
-            die("too many local modules");
+    {
+        int savedmain = mainbody, line = tok.line;
+        char *init = fmt("%s_init", modname), *fin, *body;
         mainbody = 0;
-        emit("");
-        srcline = tok.line;
-        emit("static void %s(void)", init);
-        emit("{");
         ind++;
-        stmts();
+        body = body_parts(&fin);
         ind--;
-        srcline = tok.line;
-        emit("}");
-        srcline = 0;
         mainbody = savedmain;
-        lmod_inits[nlmod++] = init;
+        if (body || fin) {
+            if (nlmod >= 16)
+                die("too many local modules");
+            if (fin) {
+                emit("");
+                emit("static void %s_fini(void *arg)", modname);
+                emit("{");
+                emit("  (void)arg;");
+                emit_raw(fin);
+                emit("}");
+                emit("static struct m2_term %s_term;", modname);
+            }
+            emit("");
+            srcline = line;
+            emit("static void %s(void)", init);
+            emit("{");
+            ind++;
+            if (fin)
+                emit("m2_tpush(&%s_term, %s_fini, 0);", modname, modname);
+            if (body)
+                emit_raw(body);
+            ind--;
+            srcline = tok.line;
+            emit("}");
+            srcline = 0;
+            lmod_inits[nlmod++] = init;
+        }
     }
     expect("END");
     if (strcmp(ident(), name))

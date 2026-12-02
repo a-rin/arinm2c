@@ -2,6 +2,8 @@
 #include "arinm2c.h"
 
 static int loopid, curloop[32], nloop;
+static int infinally;   /* in a FINALLY part */
+int proc_fin;
 
 /* the END (or UNTIL) of the statement that began with the keyword op */
 static void end_of(const Tok *op, const char *what)
@@ -291,14 +293,21 @@ static void stmt(void)
     } else if (accept("WITH")) {
         with_stmt(&op);
     } else if (accept("RETURN")) {
+        if (infinally)
+            die("RETURN is not allowed in a FINALLY part");
         if (curproc && curproc->ret) {
             Expr e = expr();
             check_assign(curproc->ret, &e, "return");
-            emit("return %s;", conv(curproc->ret, &e));
+            if (proc_fin)   /* the value first, then the FINALLY part */
+                emit("{ %s _r = %s; m2_tdone(&_t); return _r; }", curproc->ret->cname,
+                     conv(curproc->ret, &e));
+            else
+                emit("return %s;", conv(curproc->ret, &e));
         } else {
             if (!is(";") && !is("END") && !is("ELSE") && !is("ELSIF"))
                 die("a procedure cannot return a value");
-            emit(curproc || !mainbody ? "return;" : "return 0;");
+            emit(curproc ? (proc_fin ? "{ m2_tdone(&_t); return; }" : "return;")
+                         : !mainbody ? "return;" : "{ m2_texit(); return 0; }");
         }
     } else if (tok.k == T_ID) {
         char *n = ident();
@@ -411,4 +420,25 @@ void stmts(void)
         if (!accept(";"))
             break;
     }
+}
+
+char *body_parts(char **fin)
+{
+    char *body = NULL;
+    FILE *o;
+
+    *fin = NULL;
+    if (accept("BEGIN")) {
+        o = cap_begin();
+        stmts();
+        body = cap_end(o);
+    }
+    if (accept("FINALLY")) {
+        o = cap_begin();
+        infinally++;
+        stmts();
+        infinally--;
+        *fin = cap_end(o);
+    }
+    return body;
 }

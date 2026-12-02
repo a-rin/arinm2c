@@ -1,0 +1,12 @@
+IMPLEMENTATION MODULE Fin;
+
+PROCEDURE Hello;
+BEGIN
+  WRITE("hello"); WRITELN
+END Hello;
+
+BEGIN
+  WRITE("Fin begin"); WRITELN
+FINALLY
+  WRITE("Fin finally"); WRITELN
+END Fin.

@@ -311,6 +311,27 @@ static void std_includes(void)
     emit("/* compile with -fwrapv: a signed overflow wraps.");
     emit("   -DM2_NOCHECK: no check of the indices and of the divisors.");
     emit("   -DM2_ABORT: a run time error calls abort (a core dump) and not exit(1). */");
+    /* the FINALLY parts that are armed: a stack of the program, the same in
+       every C file (weak: the linker keeps one).  The last one that was armed
+       is the first one that runs, at the end of the program and at HALT or a
+       run time error (not with -DM2_ABORT).  m2_tstate: they are running, and
+       an error in one of them ends the program at once. */
+    emit("struct m2_term { struct m2_term *next; void (*fn)(void *); void *arg; };");
+    emit("struct m2_term *m2_tstack __attribute__((weak));");
+    emit("int m2_tstate __attribute__((weak));");
+    emit("M2_UNUSED static void m2_tpush(struct m2_term *t, void (*fn)(void *), void *arg)");
+    emit("{ t->fn = fn; t->arg = arg; t->next = m2_tstack; m2_tstack = t; }");
+    emit("M2_UNUSED static void m2_tdone(struct m2_term *t)");
+    emit("{ m2_tstack = t->next; t->fn(t->arg); }");
+    emit("M2_UNUSED static void m2_texit(void)");
+    emit("{");
+    emit("  m2_tstate = 1;");
+    emit("  while (m2_tstack) {");
+    emit("    struct m2_term *t = m2_tstack;");
+    emit("    m2_tstack = t->next;");
+    emit("    t->fn(t->arg);");
+    emit("  }");
+    emit("}");
     emit("static void m2_fail(const char *file, int line, const char *what, ...)");
     emit("    __attribute__((noreturn, unused));");
     emit("static void m2_fail(const char *file, int line, const char *what, ...)");
@@ -324,6 +345,8 @@ static void std_includes(void)
     emit("#ifdef M2_ABORT");
     emit("  abort();");
     emit("#else");
+    emit("  if (!m2_tstate)");
+    emit("    m2_texit();");
     emit("  exit(1);");
     emit("#endif");
     emit("}");
@@ -438,6 +461,20 @@ static void emit_versions(void)
             emit("/* m2def %s %s */", m->name, m->md5);
 }
 
+/* the function of the FINALLY part of the module, and the node of the stack */
+static void emit_fini(const char *fin)
+{
+    if (!fin)
+        return;
+    emit("");
+    emit("static void %s_fini(void *arg)", modname);
+    emit("{");
+    emit("  (void)arg;");
+    emit_raw(fin);
+    emit("}");
+    emit("static struct m2_term %s_term;", modname);
+}
+
 static void body_start(void)
 {
     int i;
@@ -484,26 +521,38 @@ void impl_module(void)
     for (s = globals; s; s = s->next)
         if (s->k == S_TYPE && s->exported && s->t->copaque && !s->t->base)
             die("the opaque type '%s' is not completed", s->name);
-    emit("");
-    srcline = tok.line;
-    emit("void %s_init(void)", modname);
-    emit("{");
-    ind++;
-    emit("static int done;");
-    emit("if (done)");
-    emit("  return;");
-    emit("done = 1;");
-    body_start();
-    if (accept("BEGIN"))
-        stmts();
-    srcline = tok.line;
-    expect("END");
-    if (strcmp(ident(), modname))
-        die("the module end name does not match '%s'", modname);
-    expect(".");
-    ind--;
-    emit("}");
-    srcline = 0;
+    {
+        char *fin, *body;
+        int line = tok.line, endline;
+
+        ind = 1;
+        body = body_parts(&fin);
+        ind = 0;
+        endline = tok.line;
+        expect("END");
+        if (strcmp(ident(), modname))
+            die("the module end name does not match '%s'", modname);
+        expect(".");
+        emit_fini(fin);
+        emit("");
+        srcline = line;
+        emit("void %s_init(void)", modname);
+        emit("{");
+        ind++;
+        emit("static int done;");
+        emit("if (done)");
+        emit("  return;");
+        emit("done = 1;");
+        body_start();
+        if (fin)
+            emit("m2_tpush(&%s_term, %s_fini, 0);", modname, modname);
+        if (body)
+            emit_raw(body);
+        ind--;
+        srcline = endline;
+        emit("}");
+        srcline = 0;
+    }
     for (s = globals; s; s = s->next)
         if (s->k == S_PROC && s->exported && !s->defined)
             die("procedure '%s' of the definition module has no body", s->name);
@@ -522,23 +571,36 @@ void module(void)
     std_includes();
     import_list();
     decls();
-    emit("");
-    srcline = tok.line;
-    emit("int main(void)");
-    emit("{");
-    ind++;
-    body_start();
-    if (accept("BEGIN"))
-        stmts();
-    srcline = tok.line;
-    expect("END");
-    if (strcmp(ident(), modname))
-        die("the module end name does not match '%s'", modname);
-    expect(".");
-    emit("return 0;");
-    ind--;
-    emit("}");
-    srcline = 0;
+    {
+        char *fin, *body;
+        int line = tok.line, endline;
+
+        ind = 1;
+        body = body_parts(&fin);
+        ind = 0;
+        endline = tok.line;
+        expect("END");
+        if (strcmp(ident(), modname))
+            die("the module end name does not match '%s'", modname);
+        expect(".");
+        emit_fini(fin);
+        emit("");
+        srcline = line;
+        emit("int main(void)");
+        emit("{");
+        ind++;
+        body_start();
+        if (fin)
+            emit("m2_tpush(&%s_term, %s_fini, 0);", modname, modname);
+        if (body)
+            emit_raw(body);
+        srcline = endline;
+        emit("m2_texit();");
+        emit("return 0;");
+        ind--;
+        emit("}");
+        srcline = 0;
+    }
     if (tok.k != T_EOF)
         die("text after the end of the module");
     emit_versions();

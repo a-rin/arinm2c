@@ -1,0 +1,4 @@
+DEFINITION MODULE Fin;
+(* a library module that has a FINALLY part *)
+PROCEDURE Hello;
+END Fin.

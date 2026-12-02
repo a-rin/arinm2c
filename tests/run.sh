@@ -60,6 +60,8 @@ for m in tests/*.mod; do
       echo "FAIL $b: the program should have stopped"; fail=$((fail+1))
     elif ! grep -qF "$(cat "tests/$b.rt")" "$tmp/$b.rterr"; then
       echo "FAIL $b: message was: $(cat "$tmp/$b.rterr")"; fail=$((fail+1))
+    elif [ -f "tests/$b.out" ] && ! cmp -s "$tmp/$b.got" "tests/$b.out"; then
+      echo "FAIL $b: output differs"; diff "$tmp/$b.got" "tests/$b.out" | head -5; fail=$((fail+1))
     else
       # with -DM2_ABORT the error must end the program with a signal (a core dump)
       ${CC:-cc} -std=c11 -fwrapv -DM2_ABORT -I "$tmp" -o "$tmp/${b}_a" "$tmp/$b.c" $libs 2>/dev/null

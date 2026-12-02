@@ -1,0 +1,6 @@
+MODULE finbad1;
+BEGIN
+  WRITE("a"); WRITELN
+FINALLY
+  RETURN
+END finbad1.
