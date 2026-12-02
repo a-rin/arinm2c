@@ -33,4 +33,27 @@ PROCEDURE Copy(str: ARRAY OF CHAR; inx, len: CARDINAL; VAR result: ARRAY OF CHAR
 (* -1, 0 or 1: s1 is before, equal to, or after s2 *)
 PROCEDURE CompareStr(s1, s2: ARRAY OF CHAR): INTEGER;
 
+(* UTF-8, as the package unicode/utf8 of Go.  A character is a rune (a code
+   point).  What is not valid UTF-8 (a byte that does not start a sequence, a
+   short sequence, an overlong form, a surrogate, a code above 10FFFFH) is
+   one rune of the code FFFDH and one byte wide. *)
+
+(* the runes of s *)
+PROCEDURE RuneCount(s: ARRAY OF CHAR): CARDINAL;
+
+(* all of s is valid UTF-8 *)
+PROCEDURE Valid(s: ARRAY OF CHAR): BOOLEAN;
+
+(* the rune that starts at the byte index inx, and its width in bytes; at the
+   end of the string: FFFDH and 0 *)
+PROCEDURE DecodeRune(s: ARRAY OF CHAR; inx: CARDINAL; VAR r, size: CARDINAL);
+
+(* put the rune r (FFFDH when it is not a code point) at the end of s; nothing
+   is put when all of it does not fit *)
+PROCEDURE AppendRune(r: CARDINAL; VAR s: ARRAY OF CHAR);
+
+(* the byte index of the rune number n of s (from 0); Length(s) when s has
+   no more runes *)
+PROCEDURE ByteIndex(s: ARRAY OF CHAR; n: CARDINAL): CARDINAL;
+
 END Strings.

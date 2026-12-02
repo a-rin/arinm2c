@@ -1,13 +1,17 @@
 MODULE strtest;
 (* lib/pim Strings: Dodrill's StringEx, the other procedures, and bytes that are UTF-8 *)
 FROM InOut IMPORT WriteString, WriteLn, WriteCard, WriteInt;
-FROM Strings IMPORT Length, Assign, Concat, Insert, Delete, Pos, Copy, CompareStr;
+FROM Strings IMPORT Length, Assign, Concat, Insert, Delete, Pos, Copy, CompareStr,
+                    RuneCount, Valid, DecodeRune, AppendRune, ByteIndex;
 
 VAR a: ARRAY [0..11] OF CHAR; b: ARRAY [0..5] OF CHAR; c: ARRAY [0..3] OF CHAR;
-    full: ARRAY [0..2] OF CHAR;
+    full: ARRAY [0..2] OF CHAR; bad: ARRAY [0..3] OF CHAR; r, sz: CARDINAL;
 
 PROCEDURE Show(s: ARRAY OF CHAR);
 BEGIN WriteString("["); WriteString(s); WriteString("] "); WriteCard(Length(s), 0); WriteLn END Show;
+
+PROCEDURE YN(b: BOOLEAN);
+BEGIN IF b THEN WriteString("Y") ELSE WriteString("N") END END YN;
 
 PROCEDURE ShowLen(s: ARRAY OF CHAR);   (* only the length: s may end inside a character *)
 BEGIN WriteCard(Length(s), 0); WriteLn END ShowLen;
@@ -55,5 +59,29 @@ BEGIN
   Assign("👨‍👩‍👧", a); ShowLen(a);
   WriteInt(CompareStr("あ", "い"), 0); WriteString(" ");
   WriteInt(CompareStr("😀", "あ"), 0); WriteString(" ");
-  WriteInt(CompareStr("é", "z"), 0); WriteLn
+  WriteInt(CompareStr("é", "z"), 0); WriteLn;
+  (* the runes, as unicode/utf8 of Go *)
+  WriteCard(RuneCount("あいう"), 0); WriteString(" ");
+  WriteCard(RuneCount("aé"), 0); WriteString(" ");
+  WriteCard(RuneCount("😀"), 0); WriteString(" ");
+  WriteCard(RuneCount("👨‍👩‍👧"), 0); WriteLn;       (* 3 emoji and 2 joiners *)
+  bad[0] := "a"; bad[1] := 377C; bad[2] := "b"; bad[3] := 0C;
+  WriteCard(RuneCount(bad), 0); WriteString(" "); YN(Valid(bad)); WriteString(" ");
+  YN(Valid("aあ😀")); WriteString(" ");
+  bad[0] := 300C; bad[1] := 200C; bad[2] := 0C; YN(Valid(bad)); WriteString(" ");   (* overlong *)
+  bad[0] := 355C; bad[1] := 240C; bad[2] := 200C; bad[3] := 0C; YN(Valid(bad)); WriteString(" ");   (* surrogate *)
+  bad[0] := 343C; bad[1] := 201C; bad[2] := 0C; YN(Valid(bad)); WriteString(" ");   (* short *)
+  bad[0] := 357C; bad[1] := 277C; bad[2] := 275C; bad[3] := 0C; YN(Valid(bad)); WriteLn;   (* U+FFFD itself *)
+  DecodeRune("aあ", 1, r, sz); WriteCard(r, 0); WriteString(" "); WriteCard(sz, 0); WriteString(" ");
+  DecodeRune("aあ", 0, r, sz); WriteCard(r, 0); WriteString(" "); WriteCard(sz, 0); WriteString(" ");
+  DecodeRune("a😀", 1, r, sz); WriteCard(r, 0); WriteString(" "); WriteCard(sz, 0); WriteString(" ");
+  DecodeRune("a", 1, r, sz); WriteCard(r, 0); WriteString(" "); WriteCard(sz, 0); WriteString(" ");
+  bad[0] := 377C; bad[1] := 0C; DecodeRune(bad, 0, r, sz); WriteCard(r, 0); WriteString(" "); WriteCard(sz, 0); WriteLn;
+  Assign("x", a); AppendRune(12354, a); AppendRune(128512, a); AppendRune(55296, a); Show(a);   (* U+3042, U+1F600, a surrogate *)
+  AppendRune(121, a); Show(a);                    (* 12 bytes: full *)
+  AppendRune(122, a); ShowLen(a);                 (* does not fit *)
+  Assign("x", b); AppendRune(12354, b); AppendRune(12354, b); Show(b);   (* the second does not fit *)
+  WriteCard(ByteIndex("aあい", 0), 0); WriteString(" ");
+  WriteCard(ByteIndex("aあい", 2), 0); WriteString(" ");
+  WriteCard(ByteIndex("aあい", 9), 0); WriteLn
 END strtest.

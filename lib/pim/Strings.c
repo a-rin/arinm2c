@@ -111,3 +111,105 @@ int32_t Strings_CompareStr(uc *v_s1, int64_t v_s1_high, uc *v_s2, int64_t v_s2_h
         c = n1 < n2 ? -1 : n1 > n2;
     return c < 0 ? -1 : c > 0;
 }
+
+/* Go's utf8.DecodeRune: the rune at s[0], n > 0 bytes left, and its width */
+static uint32_t decode(const uc *s, size_t n, size_t *w)
+{
+    uint32_t b = s[0], lo = 0x80, hi = 0xBF;
+    size_t k, i;
+    uint32_t r;
+
+    *w = 1;
+    if (b < 0x80)
+        return b;
+    if (b >= 0xC2 && b <= 0xDF) {
+        k = 1; r = b & 0x1F;
+    } else if (b >= 0xE0 && b <= 0xEF) {
+        k = 2; r = b & 0x0F;
+        if (b == 0xE0) lo = 0xA0;
+        if (b == 0xED) hi = 0x9F;
+    } else if (b >= 0xF0 && b <= 0xF4) {
+        k = 3; r = b & 0x07;
+        if (b == 0xF0) lo = 0x90;
+        if (b == 0xF4) hi = 0x8F;
+    } else
+        return 0xFFFD;
+    if (k >= n)
+        return 0xFFFD;
+    for (i = 1; i <= k; i++) {
+        if (s[i] < lo || s[i] > hi)
+            return 0xFFFD;
+        lo = 0x80; hi = 0xBF;
+        r = r << 6 | (s[i] & 0x3F);
+    }
+    *w = k + 1;
+    return r;
+}
+
+uint32_t Strings_RuneCount(uc *v_s, int64_t v_s_high)
+{
+    size_t n = len(v_s, v_s_high), o = 0, c = 0, w;
+
+    for (; o < n; c++, o += w)
+        decode(v_s + o, n - o, &w);
+    return (uint32_t)c;
+}
+
+uint8_t Strings_Valid(uc *v_s, int64_t v_s_high)
+{
+    size_t n = len(v_s, v_s_high), o = 0, w;
+
+    while (o < n) {
+        /* an encoded U+FFFD is 3 bytes wide, an invalid byte 1 */
+        if (decode(v_s + o, n - o, &w) == 0xFFFD && w == 1)
+            return 0;
+        o += w;
+    }
+    return 1;
+}
+
+void Strings_DecodeRune(uc *v_s, int64_t v_s_high, uint32_t v_inx, uint32_t *v_r, uint32_t *v_size)
+{
+    size_t n = len(v_s, v_s_high), w = 0;
+
+    if (v_inx >= n) {
+        *v_r = 0xFFFD;
+        *v_size = 0;
+        return;
+    }
+    *v_r = decode(v_s + v_inx, n - v_inx, &w);
+    *v_size = (uint32_t)w;
+}
+
+void Strings_AppendRune(uint32_t v_r, uc *v_s, int64_t v_s_high)
+{
+    uc b[4];
+    size_t n = len(v_s, v_s_high), k;
+
+    if (v_r > 0x10FFFF || (v_r >= 0xD800 && v_r <= 0xDFFF))
+        v_r = 0xFFFD;
+    if (v_r < 0x80) {
+        b[0] = (uc)v_r; k = 1;
+    } else if (v_r < 0x800) {
+        b[0] = (uc)(0xC0 | v_r >> 6); b[1] = (uc)(0x80 | (v_r & 0x3F)); k = 2;
+    } else if (v_r < 0x10000) {
+        b[0] = (uc)(0xE0 | v_r >> 12); b[1] = (uc)(0x80 | (v_r >> 6 & 0x3F));
+        b[2] = (uc)(0x80 | (v_r & 0x3F)); k = 3;
+    } else {
+        b[0] = (uc)(0xF0 | v_r >> 18); b[1] = (uc)(0x80 | (v_r >> 12 & 0x3F));
+        b[2] = (uc)(0x80 | (v_r >> 6 & 0x3F)); b[3] = (uc)(0x80 | (v_r & 0x3F)); k = 4;
+    }
+    if (n + k <= (size_t)(v_s_high + 1))
+        put(v_s + n, v_s_high - (int64_t)n, b, k);
+}
+
+uint32_t Strings_ByteIndex(uc *v_s, int64_t v_s_high, uint32_t v_n)
+{
+    size_t n = len(v_s, v_s_high), o = 0, w;
+
+    while (v_n-- > 0 && o < n) {
+        decode(v_s + o, n - o, &w);
+        o += w;
+    }
+    return (uint32_t)o;
+}
