@@ -189,7 +189,7 @@ static void flush_procs(void)
     line_reset();
 }
 
-/* does the body that begins here have a FINALLY part?  The tokens are read,
+/* does the body that begins here have an ONLEAVE part?  The tokens are read,
    then read again. ponytail: the scan counts the END of IF, CASE, WHILE, FOR,
    LOOP and WITH; a new statement with an END must be added here. */
 static int has_finally(void)
@@ -209,7 +209,7 @@ static int has_finally(void)
             if (!depth)
                 break;
             depth--;
-        } else if (is("FINALLY") && !depth) {
+        } else if (is("ONLEAVE") && !depth) {
             found = 1;
             break;
         }
@@ -336,7 +336,7 @@ static void proc_decl(void)
         ps->isvarparam = p->p[i].isvar;
     }
     decls();
-    /* the FINALLY part is a function of its own, and gets the variables
+    /* the ONLEAVE part is a function of its own, and gets the variables
        through the frame */
     has_fin = has_finally();
     if (has_fin && !ctx.framed) {
@@ -348,7 +348,7 @@ static void proc_decl(void)
     saved_fin = proc_fin;
     proc_fin = has_fin;
     {
-        char *b = body_parts(&fin);
+        char *b = body_parts(&fin, "ONLEAVE");
         if (b)
             body = b;
     }
@@ -488,7 +488,7 @@ static void local_module(void)
         char *init = fmt("%s_init", modname), *fin, *body;
         mainbody = 0;
         ind++;
-        body = body_parts(&fin);
+        body = body_parts(&fin, "FINALLY");
         ind--;
         mainbody = savedmain;
         if (body || fin) {

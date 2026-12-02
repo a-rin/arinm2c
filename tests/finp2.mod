@@ -1,5 +1,5 @@
 MODULE finp2;
-(* a procedure that ends by itself, and a recursive one: one FINALLY for
+(* a procedure that ends by itself, and a recursive one: one ONLEAVE for
    each call, the innermost call first *)
 VAR total: INTEGER;
 
@@ -8,7 +8,7 @@ VAR x: INTEGER;
 BEGIN
   x := n * 2;
   total := total + x
-FINALLY
+ONLEAVE
   WRITE("add "); WRITE(x); WRITELN
 END Add;
 
@@ -16,7 +16,7 @@ PROCEDURE Down(n: CARDINAL);
 BEGIN
   WRITE("in "); WRITE(n); WRITELN;
   IF n > 0 THEN Down(n - 1) END
-FINALLY
+ONLEAVE
   WRITE("out "); WRITE(n); WRITELN
 END Down;
 

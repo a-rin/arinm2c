@@ -23,7 +23,7 @@ BEGIN
     IF table[i] = x THEN RETURN i END   (* out of the loop and the procedure *)
   END;
   RETURN -1
-FINALLY
+ONLEAVE
   Unlock                                (* after every RETURN, and at the end *)
 END Find;
 

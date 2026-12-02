@@ -1,1 +1,1 @@
-RETURN is not allowed in a FINALLY part
+RETURN is not allowed in an ONLEAVE part

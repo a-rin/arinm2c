@@ -1,12 +1,12 @@
 MODULE finp4;
-(* HALT in a procedure: the FINALLY parts of the calls that are open run, the
+(* HALT in a procedure: the ONLEAVE parts of the calls that are open run, the
    innermost first, then the one of the module *)
 PROCEDURE B;
 BEGIN
   WRITE("B"); WRITELN;
   HALT;
   WRITE("not reached"); WRITELN
-FINALLY
+ONLEAVE
   WRITE("B finally"); WRITELN
 END B;
 
@@ -14,7 +14,7 @@ PROCEDURE A;
 BEGIN
   B;
   WRITE("not reached"); WRITELN
-FINALLY
+ONLEAVE
   WRITE("A finally"); WRITELN
 END A;
 

@@ -33,7 +33,7 @@ static void mark(void)
 static const char *kws[] = {
     "AND", "ARRAY", "BEGIN", "BY", "CASE", "CONST", "DEFINITION", "DIV", "DO",
     "ELSE", "ELSIF", "END", "EXIT", "EXPORT", "FINALLY", "FOR", "FROM", "IF",
-    "IMPLEMENTATION", "IMPORT", "IN", "LOOP", "MOD", "MODULE", "NOT", "OF",
+    "IMPLEMENTATION", "IMPORT", "IN", "LOOP", "MOD", "MODULE", "NOT", "OF", "ONLEAVE",
     "OR", "POINTER", "PROCEDURE", "QUALIFIED", "RECORD", "REPEAT", "RETURN",
     "SET", "THEN", "TO", "TYPE", "UNTIL", "VAR", "WHILE", "WITH", 0};
 

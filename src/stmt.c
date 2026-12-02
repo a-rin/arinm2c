@@ -2,7 +2,7 @@
 #include "arinm2c.h"
 
 static int loopid, curloop[32], nloop;
-static int infinally;   /* in a FINALLY part */
+static const char *infinally;   /* the keyword of the final part that is read */
 int proc_fin;
 
 /* the END (or UNTIL) of the statement that began with the keyword op */
@@ -294,7 +294,7 @@ static void stmt(void)
         with_stmt(&op);
     } else if (accept("RETURN")) {
         if (infinally)
-            die("RETURN is not allowed in a FINALLY part");
+            die("RETURN is not allowed in %s %s part", *infinally == 'O' ? "an" : "a", infinally);
         if (curproc && curproc->ret) {
             Expr e = expr();
             check_assign(curproc->ret, &e, "return");
@@ -422,7 +422,7 @@ void stmts(void)
     }
 }
 
-char *body_parts(char **fin)
+char *body_parts(char **fin, const char *kw)
 {
     char *body = NULL;
     FILE *o;
@@ -433,11 +433,11 @@ char *body_parts(char **fin)
         stmts();
         body = cap_end(o);
     }
-    if (accept("FINALLY")) {
+    if (accept(kw)) {
         o = cap_begin();
-        infinally++;
+        infinally = kw;
         stmts();
-        infinally--;
+        infinally = NULL;
         *fin = cap_end(o);
     }
     return body;

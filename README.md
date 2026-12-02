@@ -112,18 +112,21 @@ A variable of a module is `Module_name` (`target variable Main_x`).
 * `DISPOSE0(p)`: like `DISPOSE(p)`, and then `p := NIL`. Only the variable
   that is named is changed, not other pointers to the same memory. `DISPOSE` is
   not changed.
-* `FINALLY`: a module body and a procedure body may end with a `FINALLY`
-  part: `BEGIN statements FINALLY statements END`. (In ISO Modula-2 a module
-  body has it; a procedure body has it here only.) The part runs once, when
+* `FINALLY` and `ONLEAVE`: a module body may end with a `FINALLY` part (as in
+  ISO Modula-2), and a procedure body with an `ONLEAVE` part (an extension):
+  `BEGIN statements FINALLY statements END`, `BEGIN statements ONLEAVE
+  statements END`. The words differ because a procedure is left when its body
+  ends, but a module lives on after its body. Neither word is accepted in the
+  other place. The part runs once, when
   the body is left: at the end, at `RETURN`, and at `HALT` or a run time
   error. Every part that has begun runs, the last one that began first; the
   part of a module that is imported runs after the one of the importer. A
   part cannot be called, and cannot contain `RETURN`; a `HALT` or an error in a
   part ends the program at once. The part sees the variables of its body; when
   the body stopped early, some may not be set yet. It is armed when
-  the body begins. A procedure with `FINALLY` keeps its variables in a frame,
+  the body begins. A procedure with `ONLEAVE` keeps its variables in a frame,
   as one that has nested procedures. With `-DM2_ABORT` the parts do not run at
-  an error. `FINALLY` is a reserved word.
+  an error. `FINALLY` and `ONLEAVE` are reserved words.
 
 ## What it does
 

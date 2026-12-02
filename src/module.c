@@ -526,7 +526,7 @@ void impl_module(void)
         int line = tok.line, endline;
 
         ind = 1;
-        body = body_parts(&fin);
+        body = body_parts(&fin, "FINALLY");
         ind = 0;
         endline = tok.line;
         expect("END");
@@ -576,7 +576,7 @@ void module(void)
         int line = tok.line, endline;
 
         ind = 1;
-        body = body_parts(&fin);
+        body = body_parts(&fin, "FINALLY");
         ind = 0;
         endline = tok.line;
         expect("END");

@@ -1,5 +1,5 @@
 MODULE finp6;
-(* FINALLY after statements that have an END of their own *)
+(* ONLEAVE after statements that have an END of their own *)
 TYPE R = RECORD a: INTEGER END;
 VAR r: R;
 
@@ -22,7 +22,7 @@ BEGIN
     EXIT
   END;
   r := x
-FINALLY
+ONLEAVE
   CASE n OF
     1: WRITE("one ") |
     2: WRITE("two ")
