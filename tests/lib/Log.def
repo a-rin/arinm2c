@@ -1,0 +1,4 @@
+DEFINITION MODULE Log;
+(* an example: a module that writes a summary when the program ends *)
+PROCEDURE Entry(n: INTEGER);
+END Log.
